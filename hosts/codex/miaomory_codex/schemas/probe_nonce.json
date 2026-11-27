@@ -1,0 +1,16 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "ok": {
+   "type": "boolean"
+  },
+  "nonce": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "ok",
+  "nonce"
+ ]
+}

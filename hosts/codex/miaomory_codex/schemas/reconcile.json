@@ -1,0 +1,28 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "edits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "line": {
+      "type": "integer"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "line",
+     "text"
+    ]
+   }
+  }
+ },
+ "required": [
+  "edits"
+ ]
+}

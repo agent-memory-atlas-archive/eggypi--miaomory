@@ -1,0 +1,25 @@
+{
+  "description": "Miaomory 长期记忆，三个钩子：① 开会话时带上你的长期记忆；② 你每发一句话，先找出相关记忆，再把这句话记下来；③ 每一轮结束，把回复记下来。都只读写本机的 ~/.miaomory，不调模型、不联网；记忆的整理在后台用你自己的 Codex 模型做。",
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [ { "type": "command",
+                     "command": "python3 \"${PLUGIN_ROOT}/hooks/session_start_load_memory.py\"",
+                     "statusMessage": "Miaomory：开会话，带上你的长期记忆",
+                     "timeout": 10,
+                     "additionalContextLimit": 0 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command",
+                     "command": "python3 \"${PLUGIN_ROOT}/hooks/user_prompt_save_and_recall.py\"",
+                     "statusMessage": "Miaomory：找出相关记忆，并记下这句话",
+                     "timeout": 10 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command",
+                     "command": "python3 \"${PLUGIN_ROOT}/hooks/stop_save_reply.py\"",
+                     "statusMessage": "Miaomory：记下这一轮的回复",
+                     "timeout": 10 } ] }
+    ]
+  }
+}

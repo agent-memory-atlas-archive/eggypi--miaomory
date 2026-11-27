@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""冒充 claude 的可执行文件（docs/CLAUDE_CODE_DESIGN.md 11.4）。测试用 MIAOMORY_CLAUDE_BIN 指向它。
+
+认的调用：--version、--help、auth status、-p …。-p 时把参数、环境变量名、标准输入、系统提示词文件的内容记进日志目录，
+按系统提示词判断任务，用 tests/support/fake_brain 从材料算出回答，打印一行结果 JSON。
+设置从数据目录里的 fake_claude.json 读（插件只把白名单里的环境变量传给 claude，FAKE_* 传不过来）：
+  {"log": 日志目录, "mode": 故障模式, "drop_flags": [帮助里去掉的参数], "reject": [被拒的参数], "bad_models": [不认的模型], "plugin_root": …}
+故障模式：offline | block_marker | garbage | slow | recurse | not_logged_in | limit | model_unknown | too_long | unknown_flag:<参数>
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from support.fake_brain import brain, task_of  # noqa: E402
+
+FLAGS = ["-p", "--print", "--model", "--effort", "--system-prompt", "--append-system-prompt", "--output-format", "--verbose",
+         "--tools", "--strict-mcp-config", "--mcp-config", "--disable-slash-commands", "--setting-sources", "--settings",
+         "--safe-mode", "--bare", "--no-session-persistence", "--fallback-model", "--json-schema", "--allowedTools",
+         "--disallowedTools", "--plugin-dir", "--include-hook-events", "--version", "--help"]
+VALUE_FLAGS = {"--model", "--effort", "--system-prompt", "--system-prompt-file", "--output-format", "--setting-sources", "--settings",
+               "--fallback-model", "--json-schema", "--mcp-config", "--plugin-dir", "--append-system-prompt"}
+VARIADIC = {"--tools", "--allowedTools", "--disallowedTools"}
+KNOWN = set(FLAGS) | {"--system-prompt-file", "--max-turns"}
+
+
+def conf():
+    for base in (os.getcwd(), os.path.join(os.getcwd(), "..", "..")):
+        f = os.path.join(base, "fake_claude.json")
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                return json.load(fh)
+    return {}
+
+
+def result(text, is_error=False, model="claude-haiku-5-5", turns=1):
+    return {"type": "result", "subtype": "error_during_execution" if is_error else "success", "is_error": is_error,
+            "num_turns": turns, "result": text, "session_id": "fake", "total_cost_usd": 0.0001,
+            "usage": {"input_tokens": 10, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 5, "output_tokens": 7},
+            "modelUsage": {model: {}}, "permission_denials": []}
+
+
+def fail(text):
+    print(json.dumps(result(text, True)))
+    return 1
+
+
+def main(argv):
+    c = conf()
+    mode = c.get("mode", "")
+    if argv[:1] == ["--version"]:
+        print("2.1.328 (Claude Code)")
+        return 0
+    if argv[:1] == ["--help"]:
+        drop = set(c.get("drop_flags") or [])
+        print("Usage: claude [options] [command] [prompt]\n\nOptions:")
+        for f in FLAGS:
+            if f not in drop:
+                print(f"  {f} <value>   something")
+        return 0
+    if argv[:2] == ["auth", "status"]:
+        if mode == "not_logged_in":
+            print(json.dumps({"loggedIn": False}))
+            return 1
+        print(json.dumps({"loggedIn": True, "authMethod": "claude.ai", "email": "someone@example.com"}))
+        return 0
+    if "-p" not in argv and "--print" not in argv:
+        return 2
+    # 解析参数：不认识的参数像真的 claude 一样报错
+    reject = set(c.get("reject") or [])
+    if mode.startswith("unknown_flag:"):
+        reject.add(mode.split(":", 1)[1])
+    opts, i, positional = {}, 0, []
+    while i < len(argv):
+        a = argv[i]
+        if a.startswith("--") and (a not in KNOWN or a in reject):
+            print(f"error: unknown option '{a}'", file=sys.stderr)
+            return 1
+        if a in VALUE_FLAGS:
+            opts[a] = argv[i + 1]
+            i += 2
+            continue
+        if a in VARIADIC:
+            vals = []
+            i += 1
+            while i < len(argv) and not argv[i].startswith("-"):
+                vals.append(argv[i])
+                i += 1
+            opts[a] = vals
+            continue
+        if a.startswith("-"):
+            opts[a] = True
+        else:
+            positional.append(a)
+        i += 1
+    system = opts.get("--system-prompt", "")
+    if "--system-prompt-file" in opts:
+        with open(opts["--system-prompt-file"], encoding="utf-8") as f:
+            system = f.read()
+    stdin = sys.stdin.read()
+    if system.startswith("Follow the instructions in the user message exactly"):  # inline：系统提示词和材料一起从标准输入来
+        system = stdin.split("\n\n", 1)[0]
+    log_dir = c.get("log")
+    task = task_of(system)
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
+        n = len([f for f in os.listdir(log_dir) if f.endswith(".json")])
+        env = {k: (v if k in ("MIAOMORY_INTERNAL", "CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_MAX_RETRIES") else None) for k, v in os.environ.items()}
+        with open(os.path.join(log_dir, f"{n:04d}.json"), "w", encoding="utf-8") as f:
+            json.dump({"argv": argv, "env": env, "stdin": stdin, "system": system, "task": task, "cwd": os.getcwd(),
+                       "positional": positional}, f, ensure_ascii=False)
+    model = opts.get("--model", "")
+    if mode == "not_logged_in":
+        return fail("Not logged in · Please run /login")
+    if mode == "limit":
+        return fail("You've hit your session limit · resets 5pm (Asia/Singapore)")
+    if mode == "model_unknown" or model in (c.get("bad_models") or []):
+        return fail(f"There's an issue with the selected model ({model}). It may not exist or you may not have access to it.")
+    if mode == "too_long" and task != "probe":
+        return fail("Prompt is too long")
+    if mode == "offline":
+        return fail("API Error: Connection error.")
+    if mode == "block_marker" and "【挡】" in stdin and task != "probe":
+        return fail("Request failed: unexpected status 400")
+    if mode == "slow":
+        time.sleep(30)
+    if mode == "recurse":  # 假装 claude 在后台调用里也跑了插件的钩子：钩子应当自己退出
+        hook = os.path.join(c.get("plugin_root", ""), "hooks", "user_prompt_save_and_recall.py")
+        r = subprocess.run([sys.executable, hook], input=json.dumps(
+            {"session_id": "recursed", "prompt_id": "r1", "cwd": os.getcwd(), "prompt": "这句话不应该被记下"}),
+            capture_output=True, text=True, cwd=os.getcwd())
+        if log_dir:
+            with open(os.path.join(log_dir, "recurse.out"), "w") as f:
+                f.write(f"{r.returncode}\n{r.stdout}")
+    answer = "这不是 JSON" if mode == "garbage" else json.dumps(brain(task, system, stdin), ensure_ascii=False)
+    print(json.dumps(result(answer, model={"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5"}.get(model, model)),
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

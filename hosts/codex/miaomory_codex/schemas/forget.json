@@ -1,0 +1,29 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "lines": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "pages": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "required": [
+  "claims",
+  "lines",
+  "pages"
+ ]
+}

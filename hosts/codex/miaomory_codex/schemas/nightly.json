@@ -1,0 +1,250 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "dream": {
+   "type": "string"
+  },
+  "synthesis": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "who": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "value": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "boundaries": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "frictions": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "strengthen": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "where": {
+       "anyOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          },
+          "basis": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "text",
+          "basis"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "who",
+      "value",
+      "boundaries",
+      "frictions",
+      "strengthen",
+      "where"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "user_context": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "rupture_turns": {
+   "type": "integer"
+  },
+  "repaired": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "required": [
+  "dream",
+  "synthesis",
+  "user_context",
+  "rupture_turns",
+  "repaired"
+ ]
+}

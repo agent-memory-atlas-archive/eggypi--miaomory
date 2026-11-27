@@ -1,0 +1,38 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "pages": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "people",
+       "groups",
+       "orgs",
+       "projects"
+      ]
+     },
+     "slug": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "slug",
+     "content"
+    ]
+   }
+  }
+ },
+ "required": [
+  "pages"
+ ]
+}

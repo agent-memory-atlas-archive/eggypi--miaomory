@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "miaomory": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["./mcp/server.py"],
+      "cwd": ".",
+      "env_vars": ["HOME", "PATH", "LANG", "TZ", "MIAOMORY_HOME", "MIAOMORY_DISABLE", "MIAOMORY_INTERNAL", "CODEX_HOME"],
+      "startup_timeout_sec": 10,
+      "tool_timeout_sec": 90,
+      "default_tools_approval_mode": "approve"
+    }
+  }
+}

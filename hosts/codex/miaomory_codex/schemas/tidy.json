@@ -1,0 +1,56 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "actions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "merge",
+       "generalize",
+       "shorten",
+       "move"
+      ]
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "section": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "Facts",
+       "Preferences",
+       "Commitments"
+      ]
+     }
+    },
+    "required": [
+     "op",
+     "lines",
+     "text",
+     "section"
+    ]
+   }
+  }
+ },
+ "required": [
+  "actions"
+ ]
+}

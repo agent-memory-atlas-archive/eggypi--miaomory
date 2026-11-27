@@ -1,0 +1,42 @@
+{
+  "name": "miaomory",
+  "version": "0.1.8",
+  "description": "Personal Agent memory: remembers what you say and the preferences you never spell out — top-tier 93% on the LongMemEval benchmark, equally strong in English and Chinese, one memory shared by Codex and Claude Code, no extra bill, private on your machine.",
+  "author": {
+    "name": "miaomory"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "Personal Agent",
+    "Personal Agent memory",
+    "cat",
+    "long-term memory",
+    "memory",
+    "personal agent",
+    "personal agent memory",
+    "preferences",
+    "记忆",
+    "记忆插件",
+    "长期记忆"
+  ],
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Miaomory",
+    "shortDescription": "Personal Agent memory that remembers you — top-tier 93% on LongMemEval, equally strong in Chinese, shared by Codex and Claude Code, private on your machine.",
+    "longDescription": "Personal Agent memory: remembers what you say and the preferences you never spell out — top-tier 93% on the LongMemEval benchmark, equally strong in English and Chinese, one memory shared by Codex and Claude Code, no extra bill, private on your machine.",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set what you call me and your name",
+      "Open my memory folder",
+      "How do you see me? What kind of person am I to you?"
+    ],
+    "composerIcon": "./assets/miaomory.png",
+    "logo": "./assets/miaomory.png",
+    "brandColor": "#B8A99C"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "miaomory",
+  "owner": { "name": "miaomory" },
+  "description": "Miaomory: long-term memory for your personal agent.",
+  "plugins": [
+    { "name": "miaomory", "source": "./dist/claude-plugin",
+      "description": "Personal Agent memory that remembers you — top-tier 93% on LongMemEval, equally strong in Chinese, shared by Codex and Claude Code, private on your machine.", "category": "productivity" }
+  ]
+}
