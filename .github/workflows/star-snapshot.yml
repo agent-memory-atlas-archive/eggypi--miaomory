@@ -1,0 +1,27 @@
+name: Daily star count
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    if: github.repository == 'eggypi/miaomory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Record the current GitHub count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          stars=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.stargazers_count')
+          [[ "$stars" =~ ^[0-9]+$ ]]
+          sampled_at=$(date -u +%FT%TZ)
+          printf 'sampled_at=%s stars=%s\n' "$sampled_at" "$stars"
+          printf 'At %s, Miaomory had **%s stars**. The first milestone is 100.\n' \
+            "$sampled_at" "$stars" >> "$GITHUB_STEP_SUMMARY"
