@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title · Miaomory</title>
+<meta name="description" content="$description">
+<meta property="og:site_name" content="Miaomory">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="$locale">
+<meta property="og:title" content="$title">
+<meta property="og:description" content="$description">
+<meta property="og:url" content="$canonical">
+<meta property="og:image" content="$base/assets/share.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="$canonical">
+<link rel="alternate" hreflang="zh-Hans" href="$base/">
+<link rel="alternate" hreflang="en" href="$base/en.html">
+<link rel="alternate" hreflang="x-default" href="$base/">
+<link rel="icon" href="assets/mascot.webp">
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<a class="skip" href="#essay">$skip_label</a>
+<header><div class="bar">
+<a class="wordmark" href="$home"><img src="assets/wordmark.svg" alt="Miaomory" width="146" height="33"></a>
+<nav aria-label="$navigation"><a lang="$otherlang" href="$otherpage">$othername</a><a class="repo" href="$repo">GitHub</a></nav>
+</div></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="heading"><h1 id="title"><span>$headline</span><small>$subtitle</small></h1>
+<div class="actions"><a class="button" href="$demo">$demo_label</a><a class="install" href="$install">$install_label</a></div>
+</div>
+<div class="mascot" aria-hidden="true"><img src="assets/mascot.webp" width="400" height="400" alt=""></div>
+</section>
+<div class="reading">
+<aside><nav aria-label="$contents_label"><h2>$contents_label</h2>$toc</nav></aside>
+<div class="column">
+<details class="mobile-toc"><summary>$contents_label</summary><nav aria-label="$contents_label">$toc</nav></details>
+<article id="essay"><p class="byline">$credit</p>$article</article>
+<footer><a href="$source">$source_label</a><a href="$repo">Miaomory · GitHub</a></footer>
+</div>
+</div></main>
+</body></html>
