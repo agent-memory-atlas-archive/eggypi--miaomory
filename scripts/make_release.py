@@ -24,7 +24,7 @@ def keep(rel: Path) -> bool:
         return False
     if parts[0] == "evals" and len(parts) > 1 and (parts[1].startswith("out_") or parts[1].endswith(".log")):
         return False
-    if parts[:2] == ("docs", "article"):  # 文章草稿，不随代码发布
+    if parts[:2] == ("docs", "article") or parts[:3] == ("docs", "assets", "article"):  # 文章草稿和配图，不随代码发布
         return False
     return rel.name not in SKIP_FILES and not rel.name.endswith(".pyc")
 
