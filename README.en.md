@@ -8,6 +8,14 @@
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
+## Can the other assistant recall it?
+
+1. [Install Miaomory](#install) for both apps on the same computer. In Codex, say “Remember that when I read a code review, I want to see issues that affect users first.”
+2. Once the background organizer has processed the turn, open a fresh Claude Code chat and ask “Which review findings do I like to see first?”
+3. Ask “What were my exact words?” and check the source it finds. With just one app installed, you can try the same steps in a fresh chat in that app.
+
+The memory files live on your machine. Background organization sends relevant conversation excerpts to your configured model and uses that account’s quota. If this saves you from repeating yourself, consider starring the project.
+
 ## Top-tier score at about 1/4 the cost
 
 LongMemEval is a 500-question memory exam for agents. Behind every question sit well over 100,000 tokens of past chat, and it tests whether the agent recalls details accurately, keeps up as your life changes, and honestly says "I don't know" when it doesn't.
