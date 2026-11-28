@@ -10,6 +10,8 @@
 
 ## 换个助手，它还记得吗？
 
+先[看一次跨助手检索的实测输出](examples/cross-host-recall.ipynb)，或[在 Colab 换句话重跑](https://colab.research.google.com/github/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb)。演示调用两个插件的真实接口，无需安装助手或配置模型密钥。
+
 1. 在同一台电脑上给两个助手[安装 Miaomory](#安装)。在 Codex 里说：「记住，我看代码评审时，喜欢先看会影响用户的问题。」
 2. 等后台整理完这一轮，在 Claude Code 里开一个新会话，问：「我喜欢先看哪类评审意见？」
 3. 追问「我当时是怎么说的？」核对它找到的原话。只装了一个助手，也可以在这个助手的新会话里试。
