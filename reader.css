@@ -31,6 +31,11 @@ header { background: #faf4e9; border-bottom: 1px solid var(--line); }
 .button { background: #453520; color: #fffaf2; border-radius: .45rem; padding: .55rem 1.1rem; }
 .button:hover { background: #634629; }
 .actions .install { text-decoration: underline; }
+.video-demo { max-width: 32rem; margin-top: 1rem; }
+.video-demo summary { width: fit-content; color: var(--accent); font-weight: 600; cursor: pointer; }
+.video-demo summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.video-demo video { display: block; width: 100%; height: auto; margin-top: .8rem; border: 1px solid var(--line); border-radius: .5rem; }
+.video-demo p { margin: .6rem 0 0; color: var(--muted); font-size: .94rem; }
 .mascot img { display: block; width: 100%; height: auto; }
 .reading { display: grid; grid-template-columns: minmax(8rem, .29fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5.5rem); position: relative; padding-block: 2.5rem 4.5rem; }
 .reading:before { content: ""; position: absolute; inset: 0 clamp(1.15rem, 5vw, 4rem) auto; border-top: 1px solid var(--line); }

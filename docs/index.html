@@ -31,7 +31,17 @@
 <main>
 <section class="hero" aria-labelledby="title">
 <div class="heading"><h1 id="title"><span>AI 不记事，却越来越懂你</span><small>第一梯队的个人助理记忆是怎么设计的</small></h1>
-<div class="actions"><a class="button" href="https://github.com/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb">看实测演示</a><a class="install" href="https://github.com/eggypi/miaomory#安装">安装 Miaomory</a></div>
+<div class="actions"><a class="button" href="https://github.com/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb">看实测代码与输出</a><a class="install" href="https://github.com/eggypi/miaomory#安装">安装 Miaomory</a></div><details class="video-demo" id="recall-demo">
+  <summary>播放 24 秒中文演示</summary>
+  <video controls playsinline preload="none" width="1080" height="1080"
+         poster="assets/demo/recall-zh.jpg" aria-label="Codex 和 Claude Code 跨助手记忆实测"
+         aria-describedby="recall-transcript">
+    <source src="assets/demo/recall-zh.mp4" type="video/mp4">
+    <a href="assets/demo/recall-zh.mp4">打开 MP4</a>
+  </video>
+  <p id="recall-transcript">在这个示例中，Codex 钩子写入“每次讨论发布计划，我都喜欢先看无障碍检查结果。”Claude Code 的记忆工具用“发布计划”和“无障碍检查”搜索，找到消息 <code>m1</code>，再按编号读回原话。两个进程共用一个临时记忆库，后台模型已关闭。</p>
+</details>
+
 </div>
 <div class="mascot" aria-hidden="true"><img src="assets/mascot.webp" width="400" height="400" alt=""></div>
 </section>

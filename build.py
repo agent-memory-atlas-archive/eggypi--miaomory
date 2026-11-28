@@ -21,7 +21,7 @@ DEMO = f"{REPO}/blob/main/examples/cross-host-recall.ipynb"
 IDS = ["personal-assistants", "miaomory", "context", "memory-design", "outlook", "references"]
 LANGUAGES = {
     "zh": dict(lang="zh-Hans", locale="zh_CN", home="index.html", otherpage="en.html", othername="English",
-               otherlang="en", navigation="导航", skip_label="跳到正文", contents_label="文章目录", demo_label="看实测演示",
+               otherlang="en", navigation="导航", skip_label="跳到正文", contents_label="文章目录", demo_label="看实测代码与输出",
                install_label="安装 Miaomory", source_label="GitHub 原文", install=f"{REPO}#安装",
                description="Miaomory 设计笔记。了解 Codex 和 Claude Code 怎么共用本地记忆，怎么找到一条偏好的原话，以及作者如何评测检索效果。",
                sections=["个人助理的记忆", "Miaomory 的评测", "模型能记住什么", "记忆系统的设计", "继续探索", "参考资料"]),
@@ -79,7 +79,8 @@ def render(docs, out, language):
                   repo=REPO, demo=DEMO, source=f"{REPO}/blob/main/docs/{filename}", base=BASE,
                   canonical=BASE + ("/" if language == "zh" else "/en.html"))
     values = {key: html.escape(value, quote=True) for key,value in values.items() if isinstance(value, str)}
-    rendered = Template((HERE / "reader.html").read_text()).substitute(values, article=str(tree), toc=toc)
+    video_demo = (HERE / "recall-video.zh.html").read_text(encoding="utf-8") if language == "zh" else ""
+    rendered = Template((HERE / "reader.html").read_text()).substitute(values, article=str(tree), toc=toc, video_demo=video_demo)
     (out / config["home"]).write_text(rendered, encoding="utf-8")
 
 
