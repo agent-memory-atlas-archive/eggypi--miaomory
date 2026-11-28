@@ -4,7 +4,7 @@
 
 <p align="center"><b>给 Personal Agent 用的长期记忆</b></p>
 
-<p align="center">记住你说过的话，也记住你没明说的偏好<br>LongMemEval 记忆评测 93.4%，第一梯队，中英文同样出色<br>Codex 和 Claude Code 共用一份记忆，不额外花钱，只存在你自己的电脑上</p>
+<p align="center">记住你说过的话，也记住你没明说的偏好<br>LongMemEval 记忆评测 93.4%，第一梯队，中英文同样出色<br>Codex 和 Claude Code 共用一份本地记忆库，插件免费，后台整理使用你的模型账户</p>
 
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 

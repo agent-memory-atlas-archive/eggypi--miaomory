@@ -4,7 +4,7 @@
 
 <p align="center"><b>Long-term memory for your Personal Agent</b></p>
 
-<p align="center">Remembers what you say, and the preferences you never spell out<br>Top-tier 93.4% on the LongMemEval memory benchmark, equally strong in English and Chinese<br>One memory shared by Codex and Claude Code, no extra bill, private on your machine</p>
+<p align="center">Remembers what you say, and the preferences you never spell out<br>Top-tier 93.4% on the LongMemEval memory benchmark, equally strong in English and Chinese<br>Codex and Claude Code share one local memory store. The plugin is free and uses your model account to organize memories.</p>
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
