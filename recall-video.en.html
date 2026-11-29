@@ -1,0 +1,10 @@
+<details class="video-demo">
+  <summary>Watch the 24-second demo</summary>
+  <video id="recall-demo" controls playsinline preload="none" width="1080" height="1080"
+         poster="assets/demo/recall-en.jpg" aria-label="How the Claude Code adapter retrieves a message saved by the Codex hook"
+         aria-describedby="recall-transcript">
+    <source src="assets/demo/recall-en.mp4" type="video/mp4">
+    <a href="assets/demo/recall-en.mp4">Open the MP4</a>
+  </video>
+  <p id="recall-transcript">The Codex hook saves “When reviewing code, show user-facing issues first.” In a separate process, the Claude Code adapter searches for “code review” and “user-facing issues”. It finds message <code>m1</code> and retrieves the original sentence by ID. Both processes use the same temporary store with the background model disabled.</p>
+</details>

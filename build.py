@@ -79,7 +79,7 @@ def render(docs, out, language):
                   repo=REPO, demo=DEMO, source=f"{REPO}/blob/main/docs/{filename}", base=BASE,
                   canonical=BASE + ("/" if language == "zh" else "/en.html"))
     values = {key: html.escape(value, quote=True) for key,value in values.items() if isinstance(value, str)}
-    video_demo = (HERE / "recall-video.zh.html").read_text(encoding="utf-8") if language == "zh" else ""
+    video_demo = (HERE / f"recall-video.{language}.html").read_text(encoding="utf-8")
     rendered = Template((HERE / "reader.html").read_text()).substitute(values, article=str(tree), toc=toc, video_demo=video_demo)
     (out / config["home"]).write_text(rendered, encoding="utf-8")
 

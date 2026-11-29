@@ -31,7 +31,17 @@
 <main>
 <section class="hero" aria-labelledby="title">
 <div class="heading"><h1 id="title"><span>AI Doesn&#x27;t Remember, Yet Gets to Know You Better</span><small>How Top-Tier Personal Assistant Memory Is Designed</small></h1>
-<div class="actions"><a class="button" href="https://github.com/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb">Read the demo</a><a class="install" href="https://github.com/eggypi/miaomory/blob/main/README.en.md#install">Install Miaomory</a></div>
+<div class="actions"><a class="button" href="https://github.com/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb">Read the demo</a><a class="install" href="https://github.com/eggypi/miaomory/blob/main/README.en.md#install">Install Miaomory</a></div><details class="video-demo">
+  <summary>Watch the 24-second demo</summary>
+  <video id="recall-demo" controls playsinline preload="none" width="1080" height="1080"
+         poster="assets/demo/recall-en.jpg" aria-label="How the Claude Code adapter retrieves a message saved by the Codex hook"
+         aria-describedby="recall-transcript">
+    <source src="assets/demo/recall-en.mp4" type="video/mp4">
+    <a href="assets/demo/recall-en.mp4">Open the MP4</a>
+  </video>
+  <p id="recall-transcript">The Codex hook saves “When reviewing code, show user-facing issues first.” In a separate process, the Claude Code adapter searches for “code review” and “user-facing issues”. It finds message <code>m1</code> and retrieves the original sentence by ID. Both processes use the same temporary store with the background model disabled.</p>
+</details>
+
 </div>
 <div class="mascot" aria-hidden="true"><img src="assets/mascot.webp" width="400" height="400" alt=""></div>
 </section>
