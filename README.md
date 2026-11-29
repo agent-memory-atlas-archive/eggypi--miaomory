@@ -31,25 +31,71 @@ LongMemEval 是一场 500 道题的 Agent 记忆考试，每道题背后有十�
 
 ## 安装
 
-按你的系统，把下面对应的一句话复制给你的 Agent（Claude Code 或 Codex）就行。
+按你的系统，复制对应的提示到 Claude Code 或 Codex。你也可以先[查看安装步骤](INSTALL_FOR_AGENTS.md)。
 
 **Mac**
 
 1. 两个都装：
-   > 请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，同时装进 Claude Code 和 Codex。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Mac，目标 both），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，
+   同时装进 Claude Code 和 Codex。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Mac，目标 both），
+   装完按文档最后的检查清单告诉我结果。
+   ```
+
 2. 只装 Claude Code：
-   > 请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，只装进 Claude Code。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Mac，目标 claude），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，
+   只装进 Claude Code。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Mac，目标 claude），
+   装完按文档最后的检查清单告诉我结果。
+   ```
+
 3. 只装 Codex：
-   > 请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，只装进 Codex。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Mac，目标 codex），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Mac 上安装 Miaomory 长期记忆插件，
+   只装进 Codex。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Mac，目标 codex），
+   装完按文档最后的检查清单告诉我结果。
+   ```
 
 **Windows**
 
 1. 两个都装：
-   > 请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，同时装进 Claude Code 和 Codex。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Windows，目标 both），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，
+   同时装进 Claude Code 和 Codex。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Windows，目标 both），
+   装完按文档最后的检查清单告诉我结果。
+   ```
+
 2. 只装 Claude Code：
-   > 请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，只装进 Claude Code。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Windows，目标 claude），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，
+   只装进 Claude Code。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Windows，目标 claude），
+   装完按文档最后的检查清单告诉我结果。
+   ```
+
 3. 只装 Codex：
-   > 请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，只装进 Codex。照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md 的步骤做（系统 Windows，目标 codex），装完按文档最后的检查清单告诉我结果。
+
+   ```text
+   请帮我在这台 Windows 电脑上安装 Miaomory 长期记忆插件，
+   只装进 Codex。
+   照 https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   的步骤做（系统 Windows，目标 codex），
+   装完按文档最后的检查清单告诉我结果。
+   ```
 
 ## 许可证
 

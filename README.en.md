@@ -31,25 +31,71 @@ LongMemEval is a 500-question memory exam for agents. Behind every question sit 
 
 ## Install
 
-Pick your system and paste the matching sentence to your agent (Claude Code or Codex).
+Pick your system, then copy the matching prompt into Claude Code or Codex. [Read the installation steps](INSTALL_FOR_AGENTS.md).
 
 **Mac**
 
 1. Both:
-   > Install the Miaomory long-term memory plugin on this Mac for both Claude Code and Codex. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Mac, target: both) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Mac for both Claude Code and Codex.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Mac, target: both) and report back using the
+   checklist at the end.
+   ```
+
 2. Claude Code only:
-   > Install the Miaomory long-term memory plugin on this Mac for Claude Code only. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Mac, target: claude) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Mac for Claude Code only.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Mac, target: claude) and report back using the
+   checklist at the end.
+   ```
+
 3. Codex only:
-   > Install the Miaomory long-term memory plugin on this Mac for Codex only. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Mac, target: codex) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Mac for Codex only.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Mac, target: codex) and report back using the
+   checklist at the end.
+   ```
 
 **Windows**
 
 1. Both:
-   > Install the Miaomory long-term memory plugin on this Windows PC for both Claude Code and Codex. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Windows, target: both) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Windows PC for both Claude Code and Codex.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Windows, target: both) and report back using the
+   checklist at the end.
+   ```
+
 2. Claude Code only:
-   > Install the Miaomory long-term memory plugin on this Windows PC for Claude Code only. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Windows, target: claude) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Windows PC for Claude Code only.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Windows, target: claude) and report back using
+   the checklist at the end.
+   ```
+
 3. Codex only:
-   > Install the Miaomory long-term memory plugin on this Windows PC for Codex only. Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md (OS: Windows, target: codex) and report back using the checklist at the end.
+
+   ```text
+   Install the Miaomory long-term memory plugin on this
+   Windows PC for Codex only.
+   Follow https://github.com/eggypi/miaomory/blob/main/INSTALL_FOR_AGENTS.md
+   (OS: Windows, target: codex) and report back using the
+   checklist at the end.
+   ```
 
 ## License
 
