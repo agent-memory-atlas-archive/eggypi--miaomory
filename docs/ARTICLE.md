@@ -1,6 +1,6 @@
 # AI 不记事，却越来越懂你：第一梯队的个人助理记忆是怎么设计的
 
-<sub>中文 · [English](ARTICLE.en.md)　|　文章全部由手写完成，AI 仅做病句和错别字修复。</sub>
+<sub>中文 · [English](ARTICLE.en.md) · [24 秒看 Claude Code 找回 Codex 里的原话](https://eggypi.github.io/miaomory/#recall-demo)　|　文章全部由手写完成，AI 仅做病句和错别字修复。</sub>
 
 ## 个人助理 Agent 的「Aha Moment」，离不开记忆
 

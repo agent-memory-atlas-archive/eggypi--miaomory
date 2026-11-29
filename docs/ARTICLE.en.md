@@ -1,6 +1,6 @@
 # AI Doesn't Remember, Yet Gets to Know You Better: How Top-Tier Personal Assistant Memory Is Designed
 
-<sub>[中文](ARTICLE.md) · English　|　The author wrote the original by hand in Chinese, and AI only fixed typos and grammar. This English version is a translation of it.</sub>
+<sub>[中文](ARTICLE.md) · English · [24-second demo of Claude Code finding a Codex message](https://eggypi.github.io/miaomory/en.html#recall-demo)　|　The author wrote the original by hand in Chinese, and AI only fixed typos and grammar. This English version is a translation of it.</sub>
 
 ## A personal assistant agent's "aha moment" depends on memory
 
