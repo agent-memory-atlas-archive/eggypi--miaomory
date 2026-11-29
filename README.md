@@ -18,6 +18,8 @@
 
 记忆文件保存在本机。后台整理时，相关对话片段会发给你配置的模型，使用该模型账户的额度。如果这次帮你省下了重复交代的工夫，欢迎给项目一颗 Star。
 
+试过之后，欢迎[告诉我们有没有找回原句](https://github.com/eggypi/miaomory/issues/new?title=%E8%B7%A8%E5%8A%A9%E6%89%8B%E8%AE%B0%E5%BF%86%E8%AF%95%E7%94%A8%E5%8F%8D%E9%A6%88&body=%E7%B3%BB%E7%BB%9F%E5%92%8C%E5%8A%A9%E6%89%8B%EF%BC%88%E5%9C%A8%E5%93%AA%E9%87%8C%E8%AE%B0%E4%B8%8B%EF%BC%8C%E5%9C%A8%E5%93%AA%E9%87%8C%E6%9F%A5%E6%89%BE%EF%BC%89%EF%BC%9A%0A%0A%E6%83%B3%E6%89%BE%E5%9B%9E%E4%BB%80%E4%B9%88%EF%BC%88%E5%8F%AF%E7%94%A8%E8%99%9A%E6%9E%84%E4%BE%8B%E5%8F%A5%EF%BC%89%EF%BC%9A%0A%0A%E5%AE%9E%E9%99%85%E6%89%BE%E5%9B%9E%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%8C%E6%88%96%E5%8D%A1%E5%9C%A8%E5%93%AA%E4%B8%80%E6%AD%A5%EF%BC%9A%0A)。公开反馈可以用虚构例句。
+
 ## 得分第一梯队，成本约 1/4
 
 LongMemEval 是一场 500 道题的 Agent 记忆考试，每道题背后有十几万字的历史聊天，考 Agent 记不记得准、跟不跟得上你的变化、不知道时会不会老实说。

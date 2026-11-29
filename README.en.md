@@ -18,6 +18,8 @@
 
 The memory files live on your machine. Background organization sends relevant conversation excerpts to your configured model and uses that account’s quota. If this saves you from repeating yourself, consider starring the project.
 
+If you tried it, [tell us whether you found the original message](https://github.com/eggypi/miaomory/issues/new?title=Cross-assistant%20recall%20feedback&body=OS%20and%20assistant%28s%29%20used%20to%20save%20and%20search%3A%0A%0AWhat%20I%20wanted%20to%20retrieve%20%28a%20made-up%20example%20is%20fine%29%3A%0A%0AWhat%20I%20got%20back%2C%20or%20the%20step%20where%20I%20got%20stuck%3A%0A). A made-up example is fine for a public report.
+
 ## Top-tier score at about 1/4 the cost
 
 LongMemEval is a 500-question memory exam for agents. Behind every question sit well over 100,000 tokens of past chat, and it tests whether the agent recalls details accurately, keeps up as your life changes, and honestly says "I don't know" when it doesn't.
