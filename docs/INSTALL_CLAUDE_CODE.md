@@ -28,26 +28,15 @@ claude --plugin-dir /tmp/miaomory-trial
 
 ## 3. 正式安装
 
-**现在（从本机目录装）**：先打包，再把项目目录当成市场加进来：
+**macOS** 用户可以在[项目首页的安装区](../README.md#安装)复制「只装 Claude Code」的提示词。已经下载源码的用户，也可以在仓库根目录运行：
+
 ```bash
-python3 scripts/build_claude_plugin.py
-```
-```bash
-claude plugin marketplace add ~/Desktop/miaomory
-```
-```bash
-claude plugin install miaomory@miaomory
+bash install.sh claude
 ```
 
-**放到 GitHub 以后（一条指令）**：
-```bash
-claude plugin install miaomory --marketplace <owner>/<repo>
-```
-或者用脚本，二选一或都装：
-```bash
-curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/install.sh | bash -s -- claude
-```
-把最后的 `claude` 换成 `codex` 或 `both`。`--dry-run` 只打印要运行的命令。
+脚本会在本机打包插件，再调用 Claude Code 的插件命令安装。想先预览命令，可以运行 `bash install.sh claude --dry-run`。同一台 Mac 上也用 Codex 的用户，可以把 `claude` 换成 `both`。
+
+**Windows** 用户请按[安装指南](../INSTALL_FOR_AGENTS.md)的 Windows 步骤操作，目标选 `claude` 或 `both`。
 
 装好后新开一个会话（终端或桌面版的 Code 页都行），或者在会话里输入 `/reload-plugins`。
 
