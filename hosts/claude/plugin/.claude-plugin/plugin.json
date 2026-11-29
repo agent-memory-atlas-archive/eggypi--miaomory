@@ -1,7 +1,7 @@
 {
   "name": "miaomory",
   "displayName": "Miaomory",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Personal Agent memory: remembers what you say and the preferences you never spell out — top-tier 93% on the LongMemEval benchmark, equally strong in English and Chinese, one memory shared by Codex and Claude Code, no extra bill, private on your machine.",
   "author": { "name": "miaomory" },
   "license": "Apache-2.0",
