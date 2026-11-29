@@ -145,6 +145,8 @@ Agent 的记忆设计**大体上有两种思路**。
 
 **项目地址**：<https://github.com/eggypi/miaomory>
 
+<p align="center"><a href="https://github.com/eggypi/miaomory"><img class="repository-qr" src="assets/article/repository-qr.png" width="164" alt="扫码或点按打开 Miaomory 的 GitHub 仓库"></a></p>
+
 ## 参考
 
 ### LongMemEval
