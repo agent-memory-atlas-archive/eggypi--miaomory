@@ -105,7 +105,7 @@ def run_engine(script, qtime, questions, queries, paths):
     saved_uuid = uuid.uuid4
     uuid.uuid4 = Counter()
     try:
-        e = MemoryEngine(home, HostOptions(timezone="UTC", book_early=False, flush_before_nightly=False), model=fm)
+        e = MemoryEngine(home, HostOptions(timezone="UTC", book_early=False, flush_before_nightly=False, deepen=False), model=fm)
         e.init_home()
         for si, (start, turns) in enumerate(script):
             e.advance(start)

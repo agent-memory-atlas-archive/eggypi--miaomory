@@ -15,6 +15,7 @@
 - 每个流程只看到它那个时刻之前的消息（4.6.1）。
 - memory_search 附的「紧接着的助手回复」、memory_get 的前后各一条，只在同一个会话里找（3.3 的 D8、D9）。
 - memory_get 读不到 workspace/（遗忘存档）、记忆根之外和符号链接逃出去的文件（6.7.3）。
+- 理解逐步加深（deepen.py，HostOptions.deepen，默认关）：开着时每晚复盘走 nightly_deep，关着时调评测代码原样的 nightly。
 """
 import copy
 import math
@@ -26,6 +27,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 from .config import HostOptions
+from .deepen import UNDERSTANDING, DeepenMixin
 from .core import llm
 from .core import newmem
 from .core.newmem_opt import (PAGE_TYPES, T, OptMemory, cj, eff_len, looks_secret, one_line)
@@ -67,9 +69,20 @@ def init_files(root: str, tz_label: str = "UTC") -> bool:
     return made
 
 
-class HostMemory(OptMemory):
+NIGHT_TAGS = ("nightly", "nightly2")  # 复盘这一次有没有成功只看这两个；周整理（weekly）、补建（rebuild）失败不算复盘失败
+
+
+class HostMemory(DeepenMixin, OptMemory):
     db = None
     host: HostOptions = None
+    _deep_detail = None
+
+    def nightly(self, day):
+        if self.C("deepen"):
+            return self.nightly_deep(day)
+        if os.path.exists(self.path(UNDERSTANDING)):  # 开关关过：旧流程接着写整体理解，下次打开时不把它当成手改
+            self.kv["deep.stale"] = True
+        return super().nightly(day)
 
     # ================================================================ 打开和保存
     @classmethod
@@ -322,13 +335,16 @@ class HostMemory(OptMemory):
         if self.C("flush_before_nightly"):
             detail["flushed"] = self._flush_all()
         snap = copy.deepcopy(self.kv.get("night.pending"))
-        before = llm.FAILURES.get("nightly", 0)
+        before = sum(llm.FAILURES.get(t, 0) for t in NIGHT_TAGS)
+        self._deep_detail = None
         try:
             self.nightly(d)
         except ModelTransientError:
             self.kv["night.pending"] = snap
             raise
-        if llm.FAILURES.get("nightly", 0) > before:  # 内容原因失败：不记进度，下次再试；同一天失败满次数就跳过
+        if self._deep_detail:
+            detail["deep"] = self._deep_detail
+        if sum(llm.FAILURES.get(t, 0) for t in NIGHT_TAGS) > before:  # 内容原因失败：不记进度，下次再试；同一天失败满次数就跳过
             if snap is None:
                 self.kv.pop("night.pending", None)
             else:

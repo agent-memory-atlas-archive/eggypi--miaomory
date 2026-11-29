@@ -1,0 +1,85 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "ops": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "add",
+       "confirm"
+      ]
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sec": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "who",
+         "value",
+         "boundaries",
+         "strengthen"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ev": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "pin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "op",
+     "id",
+     "sec",
+     "text",
+     "ev",
+     "pin"
+    ]
+   }
+  }
+ },
+ "required": [
+  "ops"
+ ]
+}

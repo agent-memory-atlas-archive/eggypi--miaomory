@@ -1,7 +1,7 @@
 """MemoryEngine：宿主唯一需要用到的类（docs/DESIGN.md 6.1）。
 
 - 收：record、open_turn、close_turn、close_stale_turns、enqueue_remember、enqueue_forget。毫秒级，不调模型。
-- 读：session_context、runtime_context、standing、notebook、recall、search、get_file、explain。不调模型，不改状态。
+- 读：session_context、runtime_context、standing、notebook、recall、search、get_file、explain、understanding。不调模型，不改状态。
 - 后台：advance、process_forgets、next_due、has_pending_work。只有后台进程调，会调模型。
 
 读取用墙上时间；后台流程用逻辑时间（每个流程在它该执行的那一刻执行，晚了也按原定时间补做）。
@@ -19,6 +19,7 @@ from . import NAME
 from .config import HostOptions, engine_flags
 from .core import llm, newmem
 from .core.newmem_opt import (NB_LABEL, WEEK_CN, fmt_range, looks_secret, mask_secrets, one_line, parse_reltime)
+from .deepen import UNDERSTANDING, counts as deep_counts, parse_list
 from .host_memory import HostMemory, init_files
 from .model import ModelContentError, ModelTransientError
 from .store import Database, iso, parse
@@ -288,6 +289,11 @@ class MemoryEngine:
                          f"- Evidence: {ev}"])
         return mask_secrets(out) if mem.C("mask_read") else out
 
+    def understanding(self, now: datetime) -> dict:
+        """理解清单的只读视图（docs/plans/deepen-understanding.md 3.7）：长期层、近几周、近几天、身份、近况，
+        外加 stable_rev / recent_rev（长期层没变时，信的开头可以不重写）。按 now 当天的逻辑时间算过期，不调模型，不写文件。"""
+        return self._memory(now).deep_view(now)
+
     # ================================================================ 后台
     def _before_call(self, tag):
         key = "calls." + self.local_now().strftime("%Y-%m-%d")
@@ -375,12 +381,17 @@ class MemoryEngine:
             nd = self.next_due(wall)
         except Exception:
             pass
-        return {"messages": self.db.count_messages(), "open_turns": self.db.open_turns(),
-                "entity_queue": len(kv.get("ent.queue") or []), "last_dream": kv.get("memory.lastDream"),
-                "pending_requests": len(self.db.pending_requests()), "pending_forgets": len(self.db.pending_forgets()),
-                "next_due": [iso(nd[0]), nd[1]] if nd else None, "retry": kv.get("host.retry"),
-                "logical_now": st.get("now"), "calls_today": self.db.get("calls." + wall.strftime("%Y-%m-%d"), 0),
-                "recent_runs": self.db.recent_runs(10)}
+        out = {"messages": self.db.count_messages(), "open_turns": self.db.open_turns(),
+               "entity_queue": len(kv.get("ent.queue") or []), "last_dream": kv.get("memory.lastDream"),
+               "pending_requests": len(self.db.pending_requests()), "pending_forgets": len(self.db.pending_forgets()),
+               "next_due": [iso(nd[0]), nd[1]] if nd else None, "retry": kv.get("host.retry"),
+               "logical_now": st.get("now"), "calls_today": self.db.get("calls." + wall.strftime("%Y-%m-%d"), 0),
+               "recent_runs": self.db.recent_runs(10)}
+        if self.opts.deepen:  # 理解清单各状态的条数
+            p = os.path.join(self.root, UNDERSTANDING)
+            lst = parse_list(open(p, encoding="utf-8").read()) if os.path.exists(p) else None
+            out["understanding"] = dict(deep_counts(lst), migrate=kv.get("deep.migrate")) if lst else {"in_use": 0, "migrate": kv.get("deep.migrate")}
+        return out
 
 
 # ==================================================================== 遗忘（v1 7.2，照 retrieval.mjs 的 forget 移植，加 v2 的范围）
@@ -486,7 +497,15 @@ def forget(mem: HostMemory, topic: str, now: datetime) -> str:
             if re.match(r"^\d{4}-\d{2}-\d{2}\.md$", f):
                 os.remove(os.path.join(ddir, f))
     from .core.newmem_opt import T
-    mem.write("dreams/alignment/ALIGNMENT_SYNTHESIS.md", T["dreams/alignment/ALIGNMENT_SYNTHESIS.md"])
+    if mem.C("deepen") and mem.deep_load() is not None:  # 理解清单是累积的：定点清掉依据被忘的条目再重新渲染，整份清空会把攒下的都丢掉
+        mem.deep_forget(doomed, hide, same, quotes)
+    else:
+        mem.write("dreams/alignment/ALIGNMENT_SYNTHESIS.md", T["dreams/alignment/ALIGNMENT_SYNTHESIS.md"])
+        if mem.C("deepen"):  # 开着但还没迁移过（或清单坏了）：照旧清空，USER 背景也清掉，之后的迁移就不会从这里导入被忘的内容
+            mem.write("USER.md", newmem.set_section(mem.read("USER.md"), "Context", ""))
+        if os.path.exists(mem.path(UNDERSTANDING)):  # 开关关着、但以前开过：清单不注入，也要定点清掉，免得再打开时被忘的内容回来
+            mem.deep_forget(doomed, hide, same, quotes, render_file=False)
+    mem.deep_scrub(same, quotes)  # 旧版备份、读坏了另存的清单：迁移会从这些里导入，一并清掉（从没开过 deepen 时这些文件都不存在）
     if mem.db is not None:
         mem.db.hide(sorted(hide))
     return FORGET_DONE.format(n=len(doomed), m=len(citations))

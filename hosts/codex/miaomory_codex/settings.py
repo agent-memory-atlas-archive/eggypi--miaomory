@@ -49,7 +49,7 @@ DEFAULTS = {
     "capture": {"exclude_cwd": [], "turn_open_timeout_min": 120},
     "inject": {"session_context": True, "notebook": True, "runtime_context": True, "answer_lang_hint": True, "onboarding": True,
                "notebook_refresh": "session_start"},
-    "schedule": {"book_early": True, "flush_before_nightly": True},
+    "schedule": {"book_early": True, "flush_before_nightly": True, "deepen": False, "deepen_weekly": True},
 }
 
 
@@ -105,6 +105,8 @@ def host_options(cfg: dict) -> HostOptions:
     return HostOptions(timezone=cfg.get("timezone") or "system",
                        book_early=bool(cfg["schedule"].get("book_early", True)),
                        flush_before_nightly=bool(cfg["schedule"].get("flush_before_nightly", True)),
+                       deepen=bool(cfg["schedule"].get("deepen", False)),
+                       deepen_weekly=bool(cfg["schedule"].get("deepen_weekly", True)),
                        turn_open_timeout_min=int(cfg["capture"].get("turn_open_timeout_min", 120)),
                        notebook_refresh=cfg["inject"].get("notebook_refresh", "session_start"),
                        answer_lang_hint=bool(cfg["inject"].get("answer_lang_hint", True)),

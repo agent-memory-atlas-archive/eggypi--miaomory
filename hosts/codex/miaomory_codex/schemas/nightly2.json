@@ -1,0 +1,164 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "dream": {
+   "type": "string"
+  },
+  "day_line": {
+   "type": "string"
+  },
+  "ops": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "op": {
+      "type": "string",
+      "enum": [
+       "confirm",
+       "add",
+       "revise",
+       "replace",
+       "resolve"
+      ]
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sec": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "who",
+         "value",
+         "boundaries",
+         "frictions",
+         "strengthen"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ev": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "pin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "op",
+     "id",
+     "sec",
+     "text",
+     "ev",
+     "pin"
+    ]
+   }
+  },
+  "focus": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "type": "string"
+     },
+     "ev": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "help": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "ev",
+     "help"
+    ]
+   }
+  },
+  "recent": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "rupture_turns": {
+   "type": "integer"
+  },
+  "repaired": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ },
+ "required": [
+  "dream",
+  "day_line",
+  "ops",
+  "focus",
+  "recent",
+  "rupture_turns",
+  "repaired"
+ ]
+}

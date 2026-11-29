@@ -19,6 +19,12 @@ def task_of(system: str) -> str:
         return "tidy"
     if s.startswith("你为用户生活和工作中的人、群体、组织和项目各维护一页档案"):
         return "relationships"
+    if s.startswith("你为一位助理写今晚的复盘，并维护它对这位用户的「理解清单」"):  # 理解逐步加深（deepen.py）
+        return "nightly2"
+    if s.startswith("你是「记忆整理员」。下面是助理对一位用户的「理解清单」"):
+        return "weekly"
+    if s.startswith("你是「记忆整理员」。助理对这位用户的「理解清单」需要从过去的记录里补建"):
+        return "rebuild"
     if s.startswith("你为一位助理写今晚的复盘"):
         return "nightly"
     if s.startswith("用户要求助理忘掉一件事"):
@@ -104,6 +110,45 @@ def nightly(user: str) -> dict:
             "user_context": "用户是一位经常出差的上班族。", "rupture_turns": 0, "repaired": []}
 
 
+CLAIM_LINE = re.compile(r"^(c\d+) \[(\w+)\|(\w+)(?:\|可置顶)?\] (.+?)(?:｜「(.*)」)?$", re.M)
+PIN_LINE = re.compile(r"^(c\d+) \[\w+\|\w+\|可置顶\]", re.M)
+EVENT_LINE = re.compile(r"^(e\d+) (.+)$", re.M)
+
+
+def _deep_block(user: str, title: str) -> str:
+    i = user.find(title)
+    if i < 0:
+        return ""
+    rest = user[i + len(title):]
+    j = rest.find("\n\n今天的")
+    return rest if j < 0 else rest[:j]
+
+
+def nightly2(user: str) -> dict:
+    """理解清单的每晚复盘：偏好和纠正条目各收成一条 value（已有的由程序转成确认），第一行事件收成「在忙」。"""
+    block = _deep_block(user, "今天的记忆条目（编号 [类型|重要度|可置顶] 正文｜原话）：\n")
+    claims = CLAIM_LINE.findall(block)
+    pins = set(PIN_LINE.findall(block))
+    events = EVENT_LINE.findall(_deep_block(user, "今天的流水（按小节；编号 时间 事件）：\n"))
+    ops = [{"op": "add", "id": None, "sec": "value", "text": text[:60], "ev": [cid], "pin": cid if (cid in pins and sal == "high") else None}
+           for cid, kind, sal, text, q in claims if kind in ("preference", "correction")][:2]
+    bad = next((k for k, t in events if re.search(r"你又|又用|不满", t)), None)
+    if bad:  # 用户说助理又犯了错：记一条摩擦
+        ops.append({"op": "add", "id": None, "sec": "frictions", "text": "助理又犯了用户纠正过的错", "ev": [bad]})
+    focus = [{"id": None, "text": events[0][1][:40], "ev": [events[0][0]], "help": None}] if events else []
+    line = re.sub(r"^\d{1,2}:\d{2}\s*", "", events[0][1])[:30] if events else "今天的事"
+    return {"dream": "今天用户在忙手头的事。我按他的要求做完了。明天第一步是跟进还没做完的事。", "day_line": line,
+            "ops": ops, "focus": focus, "recent": None, "rupture_turns": 0, "repaired": []}
+
+
+def rebuild(user: str) -> dict:
+    i = user.find("用户亲口说过的记忆条目")
+    claims = CLAIM_LINE.findall(user[i:]) if i >= 0 else []
+    pins = set(PIN_LINE.findall(user[i:])) if i >= 0 else set()
+    return {"ops": [{"op": "add", "id": None, "sec": "value", "text": text[:60], "ev": [cid], "pin": cid if (cid in pins and sal == "high") else None}
+                    for cid, kind, sal, text, q in claims if kind in ("preference", "correction")][:12]}
+
+
 def reconcile(user: str) -> dict:
     m = re.search(r"候选行：\n\s*(\d+)\| - (.+)", user)
     return {"edits": [{"line": int(m.group(1)), "text": m.group(2) + "（原说法已作废）"}]} if m else {"edits": []}
@@ -126,6 +171,12 @@ def brain(task: str, system: str, user: str):
         return relationships(user)
     if task == "nightly":
         return nightly(user)
+    if task == "nightly2":
+        return nightly2(user)
+    if task == "weekly":
+        return {"ops": [], "identity": None}
+    if task == "rebuild":
+        return rebuild(user)
     if task == "reconcile":
         return reconcile(user)
     if task == "tidy":
