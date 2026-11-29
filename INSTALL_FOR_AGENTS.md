@@ -40,7 +40,7 @@ Expand-Archive -Force "$d\miaomory-src.zip" $d
 ```
 Model options: `-ClaudeModel GLM-5.3-Flash`, `-ClaudeGateway`, `-CodexModel <name>`. If PowerShell refuses to run the script because of the execution policy, ask the user before running it as `powershell -ExecutionPolicy Bypass -File "$d\miaomory\install.ps1" -Target both`.
 
-Requirements: Python 3.9+ (`python3` on Mac; the `py` launcher on Windows), and the `claude` / `codex` command line for the apps being installed.
+The installer needs Python 3.9 or later and the CLI for each selected app (`claude`, `codex`, or both). On Mac it uses `python3`. On Windows it uses `py.exe -3` if the launcher is available and otherwise uses `python.exe` on PATH.
 
 ## Step 3 — Checklist to report back to the user
 - Mac: the installer's last line says how many apps were installed (`完成 N/M 个客户端`). Report any app it skipped and why. Windows: the script ends without an error.
