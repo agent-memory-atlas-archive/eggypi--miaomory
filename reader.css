@@ -56,6 +56,7 @@ article p { margin: .9rem 0; }
 article ul, article ol { padding-left: 1.4rem; }
 article li { margin: .5rem 0; }
 article img { display: block; width: 100%; height: auto; margin: 1.5rem auto; }
+article img.repository-qr { width: min(10.25rem, 100%); }
 article a.figure { display: block; }
 article blockquote { border-left: 3px solid #c6a77c; margin: 1.25rem 0; padding-left: 1rem; color: var(--muted); }
 article code { font: .9em/1.5 "SFMono-Regular", Consolas, monospace; }

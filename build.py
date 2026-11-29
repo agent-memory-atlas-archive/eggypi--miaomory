@@ -70,8 +70,9 @@ def render(docs, out, language):
             original.save(dest, quality=93, method=5)
             img["width"], img["height"] = map(str, original.size)
         img["src"], img["loading"], img["decoding"] = rel.as_posix(), "lazy", "async"
-        link = tree.new_tag("a", href=rel.as_posix(), attrs={"class":"figure"})
-        img.wrap(link)
+        if img.find_parent("a") is None:
+            link = tree.new_tag("a", href=rel.as_posix(), attrs={"class":"figure"})
+            img.wrap(link)
 
     toc = "<ul>" + "".join(f'<li><a href="#{key}">{html.escape(label)}</a></li>'
                             for key, label in zip(IDS, config["sections"])) + "</ul>"
