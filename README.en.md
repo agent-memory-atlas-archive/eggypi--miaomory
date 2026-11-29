@@ -10,7 +10,7 @@
 
 ## Can the other assistant recall it?
 
-[Read a cross-host search and its output](examples/cross-host-recall.ipynb), or [change the sample and run it in Colab](https://colab.research.google.com/github/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb). The demo calls both plugin adapters directly. No assistant installation or model API key is needed.
+[Watch the 24-second demo](https://eggypi.github.io/miaomory/en.html#recall-demo), [read the search and its output](examples/cross-host-recall.ipynb), or [change the sample and run it in Colab](https://colab.research.google.com/github/eggypi/miaomory/blob/main/examples/cross-host-recall.ipynb). The demo calls both plugin adapters directly. No assistant installation or model API key is needed.
 
 1. [Install Miaomory](#install) for both apps on the same computer. In Codex, say “Remember that when I read a code review, I want to see issues that affect users first.”
 2. Once the background organizer has processed the turn, open a fresh Claude Code chat and ask “Which review findings do I like to see first?”
