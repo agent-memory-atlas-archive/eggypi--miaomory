@@ -238,8 +238,15 @@ class Validation(unittest.TestCase):
             self.assertEqual(lst["items"], self.lst["items"], junk)
 
     def test_no_overlap_confirm_rejected(self):
-        cnt = dp.apply_ops(self.lst, [{"op": "confirm", "id": "v1", "ev": ["c2"]}], self.refs, self.d, D)
-        self.assertEqual(cnt["why"], {"no_overlap": 1})
+        """依据和条目一个共同实词都没有：不丢，只算半天（两次抵一天）；同一条一晚最多半天。"""
+        n0 = self.lst["items"][0]["n"]
+        cnt = dp.apply_ops(self.lst, [{"op": "confirm", "id": "v1", "ev": ["c2"]}, {"op": "confirm", "id": "v1", "ev": ["c2"]}], self.refs, self.d, D)
+        it = self.lst["items"][0]
+        self.assertEqual((cnt["soft"], cnt["confirmed"], cnt["why"]), (1, 0, {"no_overlap": 1}))
+        self.assertEqual((it["n"], it["soft"]), (n0, [self.d]))
+        self.assertEqual(dp.eff_days(it), n0)
+        it["soft"] = [day_str(1), day_str(2)]
+        self.assertEqual(dp.eff_days(it), n0 + 1)
 
     def test_add_duplicate_becomes_confirm(self):
         cnt = dp.apply_ops(self.lst, [{"op": "add", "sec": "value", "text": "用户看重内容准确。", "ev": ["c1"]}], self.refs, self.d, D)
@@ -643,15 +650,16 @@ class Weekly(unittest.TestCase):
         def weekly(user, n):
             return ModelContentError("filter", "x") if state["fail"] else {"ops": [], "identity": None}
         e, fm = deep_engine(weekly=weekly)
+        want = [0, 0, 1, 2, 2, 2, 3]  # 还没有身份一句：第 3、4 晚提前做（失败也算一次，最多 2 次）；第 7 晚照常做
         for i in range(7):
             rep = live_day(e, day_str(10 + i), [f"第{i}天的事。"])
-            self.assertEqual(len([c for c in fm.calls if c[0] == "weekly"]), 0 if i < 6 else 1)
+            self.assertEqual(len([c for c in fm.calls if c[0] == "weekly"]), want[i], i)
         self.assertEqual(rep[-1]["status"], "ok")  # 周整理失败不影响当晚复盘
         self.assertEqual(rep[-1]["detail"]["deep"]["weekly"], "failed")
         self.assertEqual(e._state()["kv"]["memory.lastDream"], day_str(16))
         state["fail"] = False
         rep = live_day(e, day_str(17), ["第八天。"])  # 下次再试
-        self.assertEqual(len([c for c in fm.calls if c[0] == "weekly"]), 2)
+        self.assertEqual(len([c for c in fm.calls if c[0] == "weekly"]), 4)
         self.assertIsInstance(rep[-1]["detail"]["deep"]["weekly"], dict)
         self.assertEqual(ulist(e)["nights"], 0)
 
@@ -1466,6 +1474,74 @@ class RealReplayFixes(unittest.TestCase):
         text, _ = dp.render(lst, d, "zh", D)
         self.assertNotIn("。；", text)
         self.assertIn("核对英文全文", text)
+
+
+
+class SecondReviewFixes(unittest.TestCase):
+    """两轮评测后 Fable 5.2 第二次评审的改动（偏好、知识更新、拒答、中文四组只重放复盘的对比）。"""
+
+    def test_strengthen_long_term_shown_before_help(self):
+        lst = base_list(*[("strengthen", f"给他具体的、能照着做的第{k}步建议，不要泛泛而谈", "inferred", [day_str(k)]) for k in range(1, 6)])
+        for k in range(3):
+            it = dp.new_item(lst, "focus", f"在忙的第{k}件事", day_str(9), "inferred")
+            it["help"] = "我可以主动把这件事的下一步拆成清单，等你确认后照着做" * 2
+            dp.add_day(it, day_str(9))
+        text, lines = dp.render(lst, day_str(10), "zh", D)
+        sec = section(text, "How the assistant can strengthen the relationship with the user").split("\n")
+        self.assertTrue(any(l.startswith("- 给他具体的") for l in sec), sec)  # 新用户没有稳定条目，也要显示长期做法
+        self.assertTrue(any(l.startswith("- 眼下可以主动做：") for l in sec), sec)
+        self.assertLessEqual(len(text), 2500)
+        self.assertTrue(any(r[3:] == ["help"] for r in lines))
+
+    def test_focus_without_evidence_ignored(self):
+        lst = base_list(("focus", "在改文章", "inferred", [day_str(1)]))
+        cnt = dp.apply_focus(lst, [{"id": "k1", "text": "文章今天没提到，仍在进行", "ev": []}], {}, day_str(2), D)
+        self.assertEqual((cnt["rejected"], cnt["ignored"], lst["items"][0]["text"]), (0, 1, "在改文章"))
+
+    def test_confirm_with_wrong_id_becomes_add_and_long_text_cut(self):
+        d = day_str(3)
+        refs = {"c1": ref(d, "用户说他每周日都会做下周的饭菜准备", claim="m" * 32)}
+        lst = dp.empty()
+        cnt = dp.apply_ops(lst, [{"op": "confirm", "id": "c1", "sec": "who", "text": "他每周日做下周的饭菜准备", "ev": ["c1"]}], refs, d, D)
+        self.assertEqual((cnt["conv"].get("confirm_to_add"), [i["text"] for i in lst["items"]]), (1, ["他每周日做下周的饭菜准备"]))
+        long = "他做事讲究计划。" + "每周日都会把下周的饭菜、运动和工作安排提前排好，留出休息日" * 3
+        lst = dp.empty()
+        cnt = dp.apply_ops(lst, [{"op": "add", "sec": "who", "text": long, "ev": ["c1"]}], refs, d, D)
+        self.assertEqual((cnt["conv"].get("cut_long"), lst["items"][0]["text"]), (1, "他做事讲究计划。"))
+
+    def test_weekly_merges_across_who_value_strengthen(self):
+        lst = base_list(("who", "他做决定很快，给了选项就挑一个", "inferred", [day_str(1), day_str(2)]),
+                        ("strengthen", "给他两三个清楚的选项，他会很快挑一个", "inferred", [day_str(3)]),
+                        ("boundaries", "删除前先问他", "explicit", [day_str(1)]),
+                        ("value", "他看重效率", "inferred", [day_str(4)]))
+        lst["items"][1]["soft"] = [day_str(5)]
+        cnt = dp.apply_weekly(lst, {"ops": [{"op": "merge", "ids": ["w1", "s1"], "text": "他做决定很快，给他两三个清楚的选项就行"},
+                                            {"op": "merge", "ids": ["b1", "v1"], "text": "删除前先问他，他看重效率"}]}, day_str(7), D)
+        w1, s1 = lst["items"][0], lst["items"][1]
+        self.assertEqual((cnt["merged"], cnt["why"]), (1, {"merge_bad": 1}))  # 规矩不跨小节合并
+        self.assertEqual((w1["sec"], w1["days"], w1["soft"], s1["status"]), ("who", [day_str(1), day_str(2), day_str(3)], [day_str(5)], "retired"))
+        lst2 = base_list(("focus", "在改记忆设计文章", "inferred", [day_str(1), day_str(2)]), ("theme", "打磨文章", "inferred", [day_str(1)]))
+        cnt = dp.apply_weekly(lst2, {"ops": [{"op": "merge", "ids": ["k1", "t1"], "text": "持续打磨记忆设计文章"}]}, day_str(7), D)
+        self.assertEqual((cnt["themes"], cnt["conv"]), (1, {"merge_to_theme": 1}))
+
+    def test_identity_first_fill_needs_two_days(self):
+        lst = base_list(("who", "他是做产品的，常自己动手做工具", "inferred", [day_str(1), day_str(2)]))
+        cnt = dp.apply_weekly(lst, {"ops": [], "identity": "做产品的，常自己动手做工具"}, day_str(3), D)
+        self.assertEqual((cnt["identity"], lst["identity"]["text"]), (1, "做产品的，常自己动手做工具"))
+        cnt = dp.apply_weekly(lst, {"ops": [], "identity": "做产品的工具开发者"}, day_str(4), D)  # 改已有的：仍要 3 天
+        self.assertEqual((cnt["identity"], lst["identity"]["text"]), (0, "做产品的，常自己动手做工具"))
+
+    def test_list_block_without_cut_english(self):
+        """迁移补建的清单块不截（不传 cut）：英文条目不能出错。"""
+        lst = base_list(("value", "The user values clear, concrete plans over vague advice.", "inferred", [day_str(1)]))
+        self.assertIn("concrete plans", dp.list_block(lst, 2500, focus=False, secs=dp.REBUILD_SECS))
+        self.assertEqual(dp._short("x" * 300, None), "x" * 300)
+
+    def test_list_block_cuts_candidates(self):
+        lst = base_list(*[("value", f"第{k}条：" + "他看重把成本和收益算清楚，再决定要不要做" * 6, "inferred", [day_str(k % 28)]) for k in range(1, 61)])
+        full = dp.list_block(lst, 2500)
+        cut = dp.list_block(lst, 2500, cut=D("deep_list_cut"))
+        self.assertGreater(cut.count("\n"), full.count("\n") * 1.5)
 
 
 if __name__ == "__main__":

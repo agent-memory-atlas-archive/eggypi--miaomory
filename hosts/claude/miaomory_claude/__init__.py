@@ -2,4 +2,4 @@
 
 规矩：只调引擎的公开接口；不 import miaomory_codex；不改引擎和 Codex 版（docs/CLAUDE_CODE_DESIGN.md 4.1）。
 """
-PLUGIN_VERSION = "0.1.5"
+PLUGIN_VERSION = "0.1.6"

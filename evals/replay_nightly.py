@@ -23,6 +23,7 @@
 """
 import argparse
 import collections
+import glob
 import json
 import os
 import re
@@ -106,7 +107,35 @@ class CountingModel:
                 "seconds": round(self.secs, 1), "cost_usd": round(self.cost, 4)}
 
 
-def curator(kind, home, model=None, effort=None):
+EMPTY = {"nightly2": {"dream": "", "day_line": "", "ops": [], "focus": [], "recent": None, "rupture_turns": 0, "repaired": []},
+         "weekly": {"ops": [], "identity": None}, "rebuild": {"ops": []}}
+
+
+class TapeModel:
+    """回放：把一次真跑记下的模型原始回复（responses.jsonl）按顺序喂回去，零词元验证只改程序的改动。
+    程序这次多要的周整理给空回复，不消耗录音；录音里这次没用上的那一类回复跳过。"""
+    name = "tape"
+
+    def __init__(self, path):
+        self.tape = [json.loads(l) for l in open(path, encoding="utf-8")] if path and os.path.exists(path) else []
+        self.i, self.extra, self.skipped = 0, 0, 0
+
+    def complete(self, system, user, *, task):
+        while self.i < len(self.tape) and self.tape[self.i]["task"] != task:
+            if task == "weekly":
+                self.extra += 1
+                return json.dumps(EMPTY["weekly"], ensure_ascii=False)
+            self.i += 1
+            self.skipped += 1
+        if self.i >= len(self.tape):
+            self.extra += 1
+            return json.dumps(EMPTY.get(task, {}), ensure_ascii=False)
+        r = self.tape[self.i]["response"]
+        self.i += 1
+        return r if isinstance(r, str) else json.dumps(r, ensure_ascii=False)
+
+
+def curator(kind, home, model=None, effort=None, tape=None):
     """整理模型。claude / codex 照 run_claude_eval.py、run_codex_eval.py：MIAOMORY_HOME 指到这份记忆的工作目录（只影响缓存和日志），
     模型从默认配置取、可用 --model / --effort 换，不设备选模型；登录用本机 claude / codex 自己存的。"""
     if kind == "fake":
@@ -131,6 +160,8 @@ def curator(kind, home, model=None, effort=None):
         cfg["model"]["reasoning_effort"] = effort or cfg["model"]["reasoning_effort"]
         cfg["model"]["fallback"] = []
         return CodexExecModel(cfg, home, log=lambda *a: log(os.path.basename(home), *a))
+    if kind == "tape":
+        return TapeModel(tape)
     if kind == "lme":
         if not os.environ.get("LME_ENV_FILE"):
             sys.exit("--curator lme 要先设置 LME_ENV_FILE（评测用的 GLM key 所在的 .env 文件）")
@@ -175,7 +206,7 @@ def reset_understanding(root):
 
 
 def reset_kv(mem):
-    for k in ("night.pending", "deep.migrate", "deep.stale", "host.nightFail", "host.nightRetryAt"):
+    for k in ("night.pending", "deep.migrate", "deep.stale", "host.nightFail", "host.nightRetryAt", "deep.early_weekly"):
         mem.kv.pop(k, None)
 
 
@@ -236,7 +267,34 @@ def user_days(msgs, frm=None, to=None):
 
 
 # ==================================================================== 回答和判分
-def answer_and_judge(mem, items, qdate, fake):
+def parse_qdate(s):
+    """题目日期：ISO（2023-05-30 22:03）或 LongMemEval 的写法（2023/05/30 (Tue) 22:03，照评测 run.parse_date）。认不出返回 None。"""
+    s = str(s or "").strip()
+    m = re.match(r"^(\d{4})[-/](\d{2})[-/](\d{2})(?:\s*\([^)]*\))?\s*(\d{1,2}:\d{2})?", s)
+    if not m:
+        return None
+    return datetime.fromisoformat(f"{m.group(1)}-{m.group(2)}-{m.group(3)}T{(m.group(4) or '00:00').zfill(5)}:00")
+
+
+def lme_usage():
+    """评测 llm 模块累计的用量（只在 --curator lme 时有）。"""
+    mod = sys.modules.get("llm")
+    if mod is None or not hasattr(mod, "local_usage"):
+        return None
+    u = mod.local_usage()
+    return {"calls": u.get("calls", 0), "prompt": u.get("prompt", 0), "completion": u.get("completion", 0),
+            "by_tag": {k: list(v) for k, v in (u.get("by_tag") or {}).items()}}
+
+
+def usage_delta(a, b):
+    if not a or not b:
+        return None
+    tags = set(a["by_tag"]) | set(b["by_tag"])
+    return {"calls": b["calls"] - a["calls"], "prompt": b["prompt"] - a["prompt"], "completion": b["completion"] - a["completion"],
+            "by_tag": {t: [y - x for x, y in zip(a["by_tag"].get(t, [0, 0, 0]), b["by_tag"].get(t, [0, 0, 0]))] for t in tags}}
+
+
+def answer_and_judge(mem, items, qdate, fake, repeat=1):
     if fake:
         shim.chat = lambda msgs, **k: {"content": "（假回答：只验流程）"}
 
@@ -250,19 +308,24 @@ def answer_and_judge(mem, items, qdate, fake):
         judge = lme.judge
     res = []
     for it in items:
-        ans, trace = newmem_opt.answer(mem, it["question"], qdate)
-        ok, raw = judge(it, ans)
-        res.append({"qid": it.get("question_id"), "type": it.get("question_type"), "correct": bool(ok), "response": ans[:400],
-                    "synthesis_chars": len(mem.read(deepen.SYNTH))})
+        for k in range(repeat):  # 同一题问几次，压低回答本身的波动
+            ans, trace = newmem_opt.answer(mem, it["question"], qdate)
+            ok, raw = judge(it, ans)
+            res.append({"qid": it.get("question_id"), "type": it.get("question_type"), "try": k + 1, "correct": bool(ok),
+                        "response": ans[:400], "synthesis_chars": len(mem.read(deepen.SYNTH))})
     return res
 
 
-def find_questions(qfile, qid):
+def find_questions(qfile, qid, persona=False):
+    """按题号找题。persona：一份记忆对应一个人物的多道题（中文评测，记忆目录名是 <人物>_q01），取这个人物的全部题，不含 _probe。"""
     if qfile:
         data = json.load(open(qfile, encoding="utf-8"))
     else:
         p = os.path.join(EVAL, "data", "longmemeval_s_cleaned.json")
         data = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else []
+    if persona:
+        pre = qid.rsplit("_q", 1)[0] + "_q"
+        return [x for x in data if str(x.get("question_id", "")).startswith(pre) and not str(x["question_id"]).endswith("_probe")]
     return [x for x in data if x.get("question_id") == qid]
 
 
@@ -272,14 +335,19 @@ def main():
     ap.add_argument("--db", help="插件格式时数据库的位置（默认 <home>/db/miaomory.sqlite3）")
     ap.add_argument("--out", required=True)
     ap.add_argument("--arms", default="old,new")
-    ap.add_argument("--curator", default="fake", choices=["fake", "claude", "codex", "lme"])
+    ap.add_argument("--curator", default="fake", choices=["fake", "claude", "codex", "lme", "tape"])
+    ap.add_argument("--tape", help="--curator tape 时：上一次真跑的输出目录（找 <目录>/*/<题号>/<臂>/responses.jsonl）")
     ap.add_argument("--model")
     ap.add_argument("--effort")
     ap.add_argument("--from", dest="frm")
     ap.add_argument("--to")
     ap.add_argument("--answer", action="store_true")
     ap.add_argument("--questions")
+    ap.add_argument("--repeat", type=int, default=2, help="每题问几次（默认 2）")
+    ap.add_argument("--persona", action="store_true", help="一份记忆答这个人物的全部题（中文评测）")
     a = ap.parse_args()
+    if a.curator == "tape":  # 回放：程序多出来的提前周整理会让录音对不上，先关掉（它另有单元测试）
+        DEEPEN["deep_early_weekly"] = False
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     summary = []
@@ -291,27 +359,46 @@ def main():
             if os.path.exists(dst):
                 shutil.rmtree(dst)
             mem, msgs = open_memory(src, dst, arm, db=a.db)
-            model = CountingModel(curator(a.curator, dst, a.model, a.effort))
+            tape = None
+            if a.curator == "tape":
+                hits = sorted(glob.glob(os.path.join(os.path.abspath(a.tape), "*", name, arm, "responses.jsonl"))
+                              + glob.glob(os.path.join(os.path.abspath(a.tape), name, arm, "responses.jsonl")))
+                tape = hits[0] if hits else None
+                if not tape:
+                    log(name, arm, "没找到录音，跳过")
+                    continue
+            model = CountingModel(curator(a.curator, dst, a.model, a.effort, tape), log=os.path.join(dst, "responses.jsonl"))
             shim.bind(model, None)
             days = user_days(msgs, a.frm, a.to)
+            items, qdate = [], None
+            if a.answer:
+                items = find_questions(a.questions, name, a.persona)
+                if not items and a.curator == "fake":
+                    items = [{"question_id": name, "question": "用户看重什么？", "answer": "—", "question_type": "fake"}]
+                qdate = min((parse_qdate(x.get("question_date")) for x in items if parse_qdate(x.get("question_date"))), default=None) if items else None
+                if qdate:  # 和评测一样：只复盘到提问那一刻之前到点的夜里（23:30）
+                    days = [d for d in days if datetime.fromisoformat(d + "T23:30:00") <= qdate]
+            u0 = lme_usage()
             t0 = time.time()
             nights = replay(mem, msgs, days, on_night=lambda it: log(name, arm, it["day"], "failed" if it["failed"] else "ok",
                                                                      (it["deep"] or {}).get("added", "") if it["deep"] else ""))
             row = {"mem": name, "arm": arm, "days": len(days), "nights": nights, "model": model.stats(),
                    "seconds": round(time.time() - t0, 1), "synthesis_chars": len(mem.read(deepen.SYNTH)),
-                   "content_failures": sum(sum(n["failed"].values()) for n in nights)}
+                   "content_failures": sum(sum(n["failed"].values()) for n in nights), "usage_nightly": usage_delta(u0, lme_usage()),
+                   "deep_ops": sum(int((n["deep"] or {}).get("ops") or 0) for n in nights),
+                   "deep_rejected": sum(int((n["deep"] or {}).get("rejected") or 0) for n in nights),
+                   "deep_ignored": sum(int((n["deep"] or {}).get("ignored") or 0) for n in nights),
+                   "deep_soft": sum(int((n["deep"] or {}).get("soft") or 0) for n in nights)}
+            if isinstance(model.inner, TapeModel):
+                row["tape"] = {"used": model.inner.i, "of": len(model.inner.tape), "extra": model.inner.extra, "skipped": model.inner.skipped}
             if arm == "new":
                 lst = deepen.parse_list(mem.read(deepen.UNDERSTANDING)) or deepen.empty()
                 row["understanding"] = deepen.counts(lst)
                 row["rejected_why"] = mem.stats.get("deep_why", {})
             if a.answer:
-                qid = name
-                items = find_questions(a.questions, qid)
-                if not items and a.curator == "fake":
-                    items = [{"question_id": qid, "question": "用户看重什么？", "answer": "—", "question_type": "fake"}]
-                qdate = datetime.fromisoformat(items[0]["question_date"]) if items and items[0].get("question_date") and \
-                    re.match(r"^\d{4}-\d{2}-\d{2}", str(items[0]["question_date"])) else (mem.now or datetime.now())
-                row["answers"] = answer_and_judge(mem, items, qdate, a.curator == "fake")
+                u1 = lme_usage()
+                row["answers"] = answer_and_judge(mem, items, qdate or mem.now or datetime.now(), a.curator == "fake", a.repeat)
+                row["usage_answer"] = usage_delta(u1, lme_usage())
             summary.append(row)
             log(name, arm, "done", row["model"]["calls"], "calls", row["synthesis_chars"], "chars")
     json.dump(summary, open(os.path.join(out, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -321,6 +408,13 @@ def main():
             acc = f" correct {sum(x['correct'] for x in r['answers'])}/{len(r['answers'])}"
         print(f"{r['mem']:<24} {r['arm']:<4} days {r['days']:>3} calls {r['model']['calls']:>3} "
               f"content_fail {r['content_failures']:>2} synthesis {r['synthesis_chars']:>5}{acc}")
+    for arm in [x for x in a.arms.split(",") if x]:
+        rs = [r for r in summary if r["arm"] == arm]
+        ans = [x for r in rs for x in r.get("answers") or []]
+        if ans:
+            per_q = collections.Counter(x["qid"] for x in ans if x["correct"])
+            print(f"[{arm}] 答对 {sum(x['correct'] for x in ans)}/{len(ans)}（按题：{sum(1 for r in rs if per_q.get(r['mem']))}/{len(rs)} 题至少答对一次）"
+                  f" · 复盘内容失败 {sum(r['content_failures'] for r in rs)} · 复盘调用 {sum(r['model']['calls'] for r in rs)}")
     print("summary:", os.path.join(out, "summary.json"))
 
 

@@ -61,6 +61,11 @@ DEEPEN = {
     "deep_events": 6000,          # 当晚流水事件行上限（字），按小节均匀取
     "deep_claims": 2500,          # 当晚记忆条目上限（字），超了按重要度取
     "deep_list_chars": 2500,      # 材料里的理解清单上限（字）
+    "deep_list_cut": 60,          # 材料里初步条目的文字截到多长（中文按字，英文按两倍字符），同样额度多放一些
+    "deep_weekly_list_chars": 8000,  # 周整理材料里的清单上限（字）：要看全清单才合并得了
+    "deep_early_weekly": True,    # 还没有身份一句时提前做周整理
+    "deep_early_weekly_after": 3,  # ……第几晚起
+    "deep_early_weekly_max": 2,   # ……最多提前几次
     "deep_promote_days": 3,       # 几个不同的日子有依据才转正
     "deep_max_ops": 12,           # 每晚最多几个操作
     "deep_max_add": 2,            # 每节每晚最多新增几条（推断）
@@ -83,7 +88,7 @@ DEEPEN = {
     "deep_theme_window": 14,      # ……窗口多少天
     "deep_dream_keep": 14,        # 往期复盘留几篇
     "deep_weekly_every": 7,       # 每几次复盘做一次周整理
-    "deep_weekly_chars": 6000,    # 周整理材料上限（字）
+    "deep_weekly_chars": 11000,   # 周整理材料上限（字，含清单）
     "deep_rebuild_days": 90,      # 补建看最近多少天
     "deep_rebuild_chunk": 14,     # 每批多少天
     "deep_rebuild_max_calls": 8,  # 补建最多几次调用

@@ -75,7 +75,7 @@ NIGHT_DEEP = """你为一位助理写今晚的复盘，并维护它对这位用�
 "day_line"：一句话写今天的主题，40 字以内。
 
 "ops"：对理解清单的修改，最多 8 条；今天的材料里没有依据就给空数组。每条都要在 "ev" 里写依据的编号（今天材料里 c 开头的条目、e 开头的事件行），没有依据的修改会被丢弃。用不到的字段给 null。
-- confirm：清单里已有的一条，今天又看到了依据。意思相近就用 confirm，不要另加一条。给 id 和 ev。
+- confirm：清单里已有的一条，今天又看到了依据。意思相近就用 confirm，不要另加一条。给 id 和 ev。id 必须是理解清单里的编号（w、v、b、f、s、t、k 开头），不是 c、e 开头的依据编号；清单还是空的时只用 add。
 - add：清单里没有的新观察。给 sec、text（一句话）、ev、pin。sec 只能是：who（他是怎样的人、该怎么为他做事）、value（他看重什么）、boundaries（他明确定下的规矩）、frictions（我做错、惹他不满的事。text 里不要带日期，日期由程序标）、strengthen（我以后怎样做能更好地帮到他）。
 - revise：把已有的一条说得更准。只能微调，意思不能换。给 id、text、ev。
 - replace：用户今天明确改了口，原来那条不再成立。给 id、text、ev，依据必须是 c 开头的条目。要改掉标着「原话」的条目，必须填 pin。
@@ -87,7 +87,7 @@ NIGHT_DEEP = """你为一位助理写今晚的复盘，并维护它对这位用�
 - 标着「原话」的条目是用户亲口说的，文字不能改，只能 confirm 或 replace。
 - 只写解读，不写具体的数字、日期和设定。
 
-"focus"：用户这几天在忙的事和还没了结的事，最多 5 条，重要的在前。每条：id（清单「近期在忙」里今天仍在继续的，填原编号；新的给 null）、text（一句话，写清是哪件事、现在到哪一步）、ev、help（我可以主动做的下一步，没有就给 null）。今天没提到的不用写。
+"focus"：今天的材料里出现过的、用户在忙的事和还没了结的事，最多 5 条，重要的在前。每条：id（清单「近期在忙」里今天仍在继续的，填原编号；新的给 null）、text（一句话，写清是哪件事、现在到哪一步）、ev、help（我可以主动做的下一步，没有就给 null）。清单里今天没提到的在忙事项不要写，程序会留着它。
 "recent"：一两句话写用户的近况，120 字以内，不写身份，不写偏好；和现有的一样就给 null。
 "rupture_turns"：今天用户纠正助理或表达不满的轮数（整数）。"repaired"：现有修复线程里今晚看已经修复的触发标签（数组）。
 """ + LANG_RULE + """
@@ -95,7 +95,7 @@ NIGHT_DEEP = """你为一位助理写今晚的复盘，并维护它对这位用�
 
 WEEKLY = """你是「记忆整理员」。下面是助理对一位用户的「理解清单」，是每晚一点点攒起来的。请做一次每周整理，只输出 JSON。
 只做三件事，拿不准就不动，最多 8 条：
-- merge：意思相同、或一条包含另一条的，合并成一条。给 ids（同一类，编号首字母相同）和合并后的 text。标「原话」的条目是用户原话，文字不会被改：别的条目可以并进它；两条原话不能合并，也不能 reword。
+- merge：意思相同、或一条包含另一条的，合并成一条。给 ids 和合并后的 text。一般是同一类（编号首字母相同）；w（他是怎样的人）、v（看重什么）、s（怎样帮他）说的是同一个洞察时，也可以跨这三类合并。b（规矩）、f（摩擦）只能同类合并。标「原话」的条目是用户原话，文字不会被改：同一类的别的条目可以并进它；两条原话不能合并，也不能 reword。
 - reword：一条写得啰嗦、带了具体日期数字、或只在某一天成立的，改得更概括，意思不能变。给 ids（只有一个）和 text。
 - theme：「近期在忙」里连着出现多天、其实是他长期在做的事的，归纳成一条长期主题。给 ids 和 text。
 不许新增没有来源的观察，不许删除条目（过期由程序处理）。
@@ -282,6 +282,15 @@ def cut_after_negation(quote, msg):
     return hay[:i].endswith(NEG_TAIL_EN)
 
 
+def cut_one(text, cap):
+    """截到 cap 以内：有完整的句子（至少 7 个字）就截在最后一个句末，没有才硬截、加省略号。"""
+    t = one_line(text)
+    if len(t) <= cap:
+        return t
+    m = max(t[:cap].rfind(x) for x in ["。", "！", "？", "；", ". ", "! ", "? ", "; "])
+    return t[:m + 1].strip() if m >= 6 else t[:cap - 1].rstrip() + "…"
+
+
 def text_cap(t):
     return 80 if cjk_ratio(t) > 0.2 else 200
 
@@ -437,10 +446,15 @@ def add_ev(it, evs):
     it["mids"] = sorted(set(it.get("mids") or []) | {m for e in evs for m in (e.get("msg") or [])})[-300:]
 
 
+def eff_days(it):
+    """有效天数：完整的日子 + 算半天的日子（两次抵一天）。"""
+    return int(it.get("n") or 0) + len(it.get("soft") or []) // 2
+
+
 def status_for(it, D):
     if it.get("kind") == "explicit":
         return "stable"
-    return "stable" if int(it.get("n") or 0) >= D("deep_promote_days") else "candidate"
+    return "stable" if eff_days(it) >= D("deep_promote_days") else "candidate"
 
 
 def set_status(it, st, day):
@@ -480,7 +494,7 @@ def counts(lst):
 
 def new_cnt():
     return {"ops": 0, "added": 0, "confirmed": 0, "revised": 0, "replaced": 0, "resolved": 0, "focus": 0, "rejected": 0,
-            "pinned": 0, "why": {}, "conv": {}, "samples": [], "shadow": {}, "shadow_samples": []}
+            "pinned": 0, "ignored": 0, "soft": 0, "why": {}, "conv": {}, "samples": [], "shadow": {}, "shadow_samples": []}
 
 
 def _conv(cnt, k):
@@ -600,10 +614,28 @@ def _confirm(it, evs, day, rebuild, D):
         add_day(it, d)
     if new and not rebuild:
         it["gained_on"] = day
+    if it.get("soft"):
+        it["soft"] = [x for x in it["soft"] if x not in it["days"]]
     add_ev(it, evs)
     if it["status"] in ("suspended", "dormant"):
         set_status(it, status_for(it, D), day)
     return bool(new)
+
+
+def _soft(it, evs, day):
+    """依据和条目一个共同实词都没有的确认：不丢，只算半天（两次抵一天）。同一条一晚最多半天，已经算过整天的日子不重复算。
+    错的确认（比如把玩游戏当成本人的生活）最多让一条本来就有依据的观察早点转正，不会造出新内容。返回是否记上了。"""
+    if it.get("soft_on") == day or it.get("gained_on") == day:
+        return False
+    ds = sorted({e["d"] for e in evs if e.get("d")})
+    d = ds[-1] if ds else day
+    if d in (it.get("days") or []) or d in (it.get("soft") or []):
+        return False
+    it["soft"] = sorted(set(it.get("soft") or []) | {d})[-60:]
+    it["soft_on"] = day
+    it["last"] = max(x for x in (it.get("last"), d) if x)
+    add_ev(it, evs)
+    return True
 
 
 def _dup(lst, sec, text, D, skip=None):
@@ -671,6 +703,11 @@ def _add(lst, sec, text, evs, op, day, D, cnt, night, rebuild, secs, refs=None):
         if got is not None:
             return got
     why = text_ok(sec, text)
+    if why == "too_long":  # 截到一句再收，不整条丢掉
+        cut = cut_one(text, text_cap(text))
+        if cut and text_ok(sec, cut) is None:
+            text, why = cut, None
+            _conv(cnt, "cut_long")
     if why:
         return _rej(cnt, why, op)
     if sec == "boundaries" and not any(x.get("x") for x in evs):  # 规矩只收用户亲口说过的：依据里要有他在私聊里说的偏好或纠正
@@ -731,6 +768,10 @@ def apply_ops(lst, ops, refs, day, D, *, rebuild=False):
         if name == "add":
             keep(_add(lst, norm_sec(op.get("sec")), text, evs, op, day, D, cnt, night, rebuild, secs, refs))
             continue
+        if name == "confirm" and it is None and text and norm_sec(op.get("sec")) in secs:  # 编号填错（空的、填成 c 编号），但写了新观察
+            _conv(cnt, "confirm_to_add")
+            keep(_add(lst, norm_sec(op.get("sec")), text, evs, op, day, D, cnt, night, rebuild, secs, refs))
+            continue
         if it is None or it["status"] in ("dormant", "retired"):
             _rej(cnt, "no_item", op)
             continue
@@ -742,8 +783,13 @@ def apply_ops(lst, ops, refs, day, D, *, rebuild=False):
             if not evs:
                 _rej(cnt, "ev_reused", op)
                 continue
-            if not _about(it, evs):  # 防无脑确认：一个共同实词都没有的不算
-                _rej(cnt, "no_overlap", op)
+            if not _about(it, evs):  # 一个共同实词都没有：说的是不是这件事程序分不清，这次只算半天
+                if _soft(it, evs, day):
+                    cnt["soft"] += 1
+                    for x in evs:
+                        night["ev_use"][_ek(x)] = night["ev_use"].get(_ek(x), 0) + 1
+                else:
+                    _rej(cnt, "no_overlap", op)
                 continue
             if not _lexical_ok(it["text"] + " " + (it.get("gloss") or ""), evs):
                 _shadow(cnt, "confirm_words_differ", item=it["text"], ev=evs[0]["full"])
@@ -838,8 +884,8 @@ def apply_focus(lst, focus, refs, day, D, cnt=None):
     for f in as_items(focus)[:D("deep_max_focus")]:
         evs = [refs[k] for k in ref_ids(f.get("ev")) if k in refs]
         text = clean(f.get("text"))
-        if not evs:
-            _rej(cnt, "focus_no_ev", f)
+        if not evs:  # 多是「今天没提到、仍在进行」的旧事项：程序本来就留着它，不算被拒
+            cnt["ignored"] = cnt.get("ignored", 0) + 1
             continue
         if not text or looks_secret(text):
             _rej(cnt, "focus_text", f)
@@ -1023,21 +1069,29 @@ def split_budget(costs, budget):
     return alloc
 
 
-def list_block(lst, cap, focus=True, secs=("value", "boundaries", "who", "theme", "frictions", "strengthen")):
+def _short(t, cut):
+    if not cut:  # 没给长度：不截（迁移补建的清单块就不截）
+        return t
+    lim = cut if cjk_ratio(t) > 0.2 else cut * 2
+    return t if len(t) <= lim else t[:lim - 1].rstrip() + "…"
+
+
+def list_block(lst, cap, focus=True, secs=("value", "boundaries", "who", "theme", "frictions", "strengthen"), cut=None):
     """材料里的理解清单：只列在用的条目，带编号、状态、天数、最近日期。超上限先舍最旧的初步条目。
-    状态一律用中文（原话、稳定、初步、待确认）：提示词是中文的，靠「原话」两个字认出不能微调的条目。"""
+    状态一律用中文（原话、稳定、初步、待确认）：提示词是中文的，靠「原话」两个字认出不能微调的条目。
+    cut：初步条目的文字截到这么长（中文按字，英文按两倍字符），同样的额度能多放一些，模型才看得到、确认得了旧的初步条目。"""
     st = TAGS["zh"]["status"]
     label = {"value": "[value]", "boundaries": "[boundaries]", "who": "[who]", "theme": "[长期在做]", "frictions": "[frictions]",
              "strengthen": "[strengthen]", "focus": "[近期在忙]"}
     rows = []
     for sec in list(secs) + (["focus"] if focus else []):
         for it in in_use(lst, sec):
-            n = int(it.get("n") or 0)
+            n = eff_days(it)
             if sec == "focus":
                 line = f"{it['id']} | {it['text']} | {n} 天 · {mmdd(it['last'])}" + (f" | 可做：{it['help']}" if it.get("help") else "")
             else:
                 s = st["explicit"] if it.get("kind") == "explicit" else st.get(it["status"], it["status"])
-                tx = f"「{it['text']}」" if it.get("kind") == "explicit" else it["text"]
+                tx = f"「{it['text']}」" if it.get("kind") == "explicit" else _short(it["text"], cut) if it["status"] != "stable" else it["text"]
                 line = f"{it['id']} | {s} | {tx} | {n} 天 · {mmdd(it['last'])}"
             pri = (0 if it.get("kind") == "explicit" else 1 if it["status"] == "stable" else 2, str(it.get("last") or ""))
             rows.append((sec, mask_secrets(line), pri))
@@ -1087,7 +1141,7 @@ def build_input(*, day, days, user_name, lang_line, prev_dream, day_lines, lst, 
              + (f"\n（今晚并入了用户发言不多的 {'、'.join(days[:-1])}，材料按天给出）" if len(days) > 1 else ""),
              f"前一晚的复盘：\n{prev_dream or '（没有）'}",
              "最近几天的主题：\n" + ("\n".join(f"- {mmdd(d)}：{t}" for d, t in day_lines) or "（没有）"),
-             "理解清单（编号 | 状态 | 内容 | 依据天数 · 最近一次）：\n" + list_block(lst, D("deep_list_chars")),
+             "理解清单（编号 | 状态 | 内容 | 依据天数 · 最近一次）：\n" + list_block(lst, D("deep_list_chars"), cut=D("deep_list_cut")),
              f"现有近况：{lst['recent'].get('text') or '（空）'}",
              f"未关闭的修复线程：\n{chr(10).join(threads) or '（没有）'}",
              "今天的记忆条目（编号 [类型|重要度|可置顶] 正文｜原话）：\n" + ("\n".join(cl_lines) or "（没有）"),
@@ -1103,7 +1157,7 @@ def _tag(it, lang, T_):
     if not it.get("n") and it.get("src") in ("legacy", "reimport"):  # 从旧版导入、还没被确认过
         return T_["legacy"]
     if it["status"] == "stable":
-        return T_["stable"].format(n=int(it.get("n") or 0), d=mmdd(it.get("first")))
+        return T_["stable"].format(n=eff_days(it), d=mmdd(it.get("first")))
     return T_["candidate"].format(d=mmdd(it.get("last") or it.get("first")))
 
 
@@ -1194,12 +1248,21 @@ def render(lst, day, lang, D, projects=()):
     body["frictions"] = _fill(fr, caps["frictions"])
     # strengthen：长期做法 + 眼下可以主动做
     focus = sorted([i for i in items if i["sec"] == "focus"], key=lambda i: str(i.get("last") or ""), reverse=True)
-    st = [(line(i), [i["id"]], False) for i in of("strengthen") if i["status"] == "stable"]
+    # 长期做法（原话、稳定、初步，_rank 已排好）在前；「眼下可以主动做」留一条的位置（不超过三分之一），放得下几条放几条
     helps = [f for f in focus if f.get("help")][:3]
-    if helps:
-        st.append((mask_secrets("- " + T_["help"] + T_["sep"].join(f["help"].rstrip("。.；;， ") for f in helps)), [f["id"] for f in helps], False))
-    st += [(line(i), [i["id"]], False) for i in of("strengthen") if i["status"] != "stable"]
-    body["strengthen"] = [(r[0], r[1], "help") if r[0].startswith("- " + T_["help"]) else r for r in _fill(st, caps["strengthen"])]
+    cap_s = caps["strengthen"]
+
+    def help_line(fs):
+        return mask_secrets("- " + T_["help"] + T_["sep"].join(f["help"].rstrip("。.；;， ") for f in fs))
+    reserve = min(len(help_line(helps[:1])) + 1, cap_s // 3) if helps else 0
+    st = _fill([(line(i), [i["id"]], False) for i in of("strengthen")], cap_s - reserve)
+    room = cap_s - sum(len(r[0]) + 1 for r in st)
+    fit = [k for k in range(1, len(helps) + 1) if len(help_line(helps[:k])) + 1 <= room]
+    if fit:
+        st.append((help_line(helps[:fit[-1]]), [f["id"] for f in helps[:fit[-1]]], "help"))
+    elif helps and room > 20:
+        st.append((cut_sentence(help_line(helps[:1]), room - 1), [helps[0]["id"]], "help"))
+    body["strengthen"] = st
     # where：在忙，每条自带去哪找
     wh = []
     for f in focus:
@@ -1498,7 +1561,7 @@ def absorb_edits(lst, text, day):
 # ==================================================================== 周整理（4.2）
 def apply_weekly(lst, res, day, D):
     """merge / reword / theme，最多 8 条；不能新增没有来源的观察，不能删除。返回计数。"""
-    cnt = {"merged": 0, "reworded": 0, "themes": 0, "identity": 0, "rejected": 0, "why": {}, "samples": []}
+    cnt = {"merged": 0, "reworded": 0, "themes": 0, "identity": 0, "rejected": 0, "why": {}, "conv": {}, "samples": []}
     by_id = {i["id"]: i for i in lst["items"]}
     res = res if isinstance(res, dict) else {}
     for op in as_items(res.get("ops"))[:8]:
@@ -1509,25 +1572,34 @@ def apply_weekly(lst, res, day, D):
         if not its or len(its) != len(ids) or not text or looks_secret(text):
             _rej(cnt, "bad_ids_or_text", op)
             continue
+        if name == "merge" and all(i["sec"] in ("focus", "theme") for i in its):  # 在忙并进主题：按归纳主题处理
+            name = "theme"
+            _conv(cnt, "merge_to_theme")
         if name == "merge":
             secs = {i["sec"] for i in its}
-            if len(its) < 2 or len(secs) != 1 or text_ok(its[0]["sec"], text) not in (None,):
-                _rej(cnt, "merge_bad", op)
-                continue
             quoted = [i for i in its if i.get("kind") == "explicit"]
             if len(quoted) > 1:  # 两条原话各是用户的一句话，不合并
                 _rej(cnt, "merge_two_quotes", op)
                 continue
+            # 同一节里合并；推断条目可以在「他是怎样的人」「看重什么」「怎样帮他」之间合并（同一个洞察常常横跨这几节）
+            cross_ok = not quoted and secs <= {"who", "value", "strengthen"}
+            if len(its) < 2 or (len(secs) != 1 and not cross_ok):
+                _rej(cnt, "merge_bad", op)
+                continue
+            keep = quoted[0] if quoted else sorted(its, key=lambda i: (-eff_days(i), str(i.get("first") or "")))[0]
+            if not quoted and text_ok(keep["sec"], text) is not None:
+                _rej(cnt, "merge_bad", op)
+                continue
             if sim(text, " ".join(i.get("gloss") or i["text"] for i in its)) < D("deep_sim_revise"):  # 不能借合并添没有来源的内容
                 _rej(cnt, "merge_adds", op)
                 continue
-            keep = quoted[0] if quoted else sorted(its, key=lambda i: (-int(i.get("n") or 0), str(i.get("first") or "")))[0]
             n0 = max(int(i.get("n") or 0) for i in its)
             for o in its:
                 if o is keep:
                     continue
                 for d in o["days"]:
                     add_day(keep, d)
+                keep["soft"] = sorted((set(keep.get("soft") or []) | set(o.get("soft") or [])) - set(keep["days"]))[-60:]
                 add_ev(keep, o["ev"])
                 retire(o, "merged", day)
                 o["merged_into"] = keep["id"]
@@ -1577,8 +1649,9 @@ def apply_weekly(lst, res, day, D):
             _rej(cnt, "bad_op", op)
     ident = clean(res.get("identity"))
     if ident:
+        need = 3 if lst["identity"].get("text") else 2  # 第一次写身份：有 2 天依据的条目支持就行；改已有的仍要 3 天
         support = [i for i in lst["items"] if i["status"] in SHOWN and i["sec"] in ("who", "value", "theme")
-                   and (i.get("kind") == "explicit" or int(i.get("n") or 0) >= 3) and share_word(ident, i["text"])]
+                   and (i.get("kind") == "explicit" or eff_days(i) >= need) and share_word(ident, i["text"])]
         if looks_secret(ident) or len(ident) > (60 if cjk_ratio(ident) > 0.2 else 200) or not support:
             _rej(cnt, "identity_unsupported", {"op": "identity"})
         else:
@@ -1902,7 +1975,7 @@ class DeepenMixin:
         if self.C("repair_cap"):
             self.prune_repairs()
         # 9. 记计数（写法照 newmem_opt.py:889-894）
-        for k in ("added", "confirmed", "revised", "replaced", "resolved", "focus", "rejected"):
+        for k in ("added", "confirmed", "revised", "replaced", "resolved", "focus", "rejected", "ignored", "soft"):
             self._deep_stat("deep_" + k, cnt[k])
         self._deep_stat("deep_runs")
         self._deep_stat("deep_promoted", promoted)
@@ -1917,13 +1990,22 @@ class DeepenMixin:
                              "replaced": cnt["replaced"], "resolved": cnt["resolved"], "focus": cnt["focus"], "rejected": cnt["rejected"],
                              "promoted": promoted, "expired": pend.get("expired", 0), "imported": pend.get("imported", 0),
                              "absorbed": list(pend.get("absorbed") or (0, 0)),
-                             "pinned": cnt["pinned"], "why": dict(cnt["why"]), "conv": dict(cnt["conv"]), "samples": cnt["samples"][:8],
+                             "pinned": cnt["pinned"], "ignored": cnt["ignored"], "soft": cnt["soft"],
+                             "why": dict(cnt["why"]), "conv": dict(cnt["conv"]), "samples": cnt["samples"][:8],
                              "shadow": dict(cnt["shadow"]), "shadow_samples": cnt["shadow_samples"][:20]}
         # 迁移第三步（补建）和周整理：复盘成功后顺带做，失败只记「下次再做」，不让复盘失败
         if not (self.kv.get("deep.migrate") or {}).get("done", True):
             self._deep_detail["rebuild"] = self.rebuild_deep(day)
-        if self.D("deep_weekly") is not False and int(self.deep_load()["nights"] or 0) >= self.D("deep_weekly_every"):
-            self._deep_detail["weekly"] = self.weekly_deep(day)
+        if self.D("deep_weekly") is not False:
+            cur = self.deep_load() or empty()
+            nights = int(cur["nights"] or 0)
+            tries = int(self.kv.get("deep.early_weekly") or 0)  # 提前做的次数按尝试算（失败也算），免得每晚都重试
+            early = bool(self.D("deep_early_weekly")) and not cur["identity"].get("text") and nights >= self.D("deep_early_weekly_after") \
+                and tries < self.D("deep_early_weekly_max") and nights < self.D("deep_weekly_every")
+            if nights >= self.D("deep_weekly_every") or early:
+                if early:
+                    self.kv["deep.early_weekly"] = tries + 1
+                self._deep_detail["weekly"] = self.weekly_deep(day, early=early)
 
     def _deep_light(self, day):
         """被并入、当晚不调模型的日子：也跑一遍过期和重新渲染，不花钱。"""
@@ -1933,13 +2015,13 @@ class DeepenMixin:
         self._deep_detail = {"light": True, "expired": pend.get("expired", 0), "imported": pend.get("imported", 0)}
 
     # ---------------------------------------------------------------- 周整理
-    def weekly_deep(self, day):
-        """每 7 次复盘做一次。失败不影响当晚复盘，下次再试。返回 ok / failed / retry。"""
+    def weekly_deep(self, day, early=False):
+        """每 7 次复盘做一次；还没有身份一句时，第 3 晚起提前做（最多 2 次）。失败不影响当晚复盘，下次再试。返回 ok / failed / retry。"""
         lst = self.deep_load()
         if lst is None:
             return "skipped"
         cap = self.D("deep_weekly_chars")
-        lst_txt = list_block(lst, int(cap * 0.6))
+        lst_txt = list_block(lst, self.D("deep_weekly_list_chars"), cut=self.D("deep_list_cut"))
         mem = self.read("MEMORY.md")
         prefs = section(mem, "Preferences")[:800]
         lessons = section(self.read("AGENTS.md"), "Lessons")[:600]
